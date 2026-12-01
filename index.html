@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://mecafano-hero.vercel.app https://api.newuzbekistan.hero.study https://telegram.org; script-src 'self' 'unsafe-inline' https://telegram.org https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self' https://web.telegram.org https://t.me;">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.newuzbekistan.hero.study https://telegram.org; script-src 'self' 'unsafe-inline' https://telegram.org https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self' https://web.telegram.org https://t.me;">
         <title>QR Token Manager</title>
         <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
         <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -1151,7 +1151,7 @@
 
     // ─── API Config ───────────────────────────────────────────────
     const USE_PROXY   = true;
-    const PROXY_BASE  = 'https://mecafano-hero.vercel.app/api';
+    const PROXY_BASE  = window.location.origin + '/api';
     const API_BASE    = USE_PROXY ? PROXY_BASE : 'https://api.newuzbekistan.hero.study/v1';
     const API_ENDPOINTS = {
         LOGIN:          USE_PROXY ? `${API_BASE}/login` : `${API_BASE}/users/login?lang=en`,

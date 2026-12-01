@@ -1,0 +1,4 @@
+.env*
+scripts
+schema.sql
+README.md

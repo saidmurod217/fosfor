@@ -1,0 +1,7 @@
+{
+  "name": "attendance-telegram-connection",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": { "telegram:setup": "node --env-file-if-exists=.env.local scripts/setup.js" }
+}

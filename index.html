@@ -1,0 +1,2491 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://mecafano-hero.vercel.app https://api.newuzbekistan.hero.study https://telegram.org; script-src 'self' 'unsafe-inline' https://telegram.org https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self' https://web.telegram.org https://t.me;">
+        <title>QR Token Manager</title>
+        <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+        <script src="https://telegram.org/js/telegram-web-app.js"></script>
+        <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+
+            :root {
+                --primary: #2563eb;
+                --primary-dark: #1e40af;
+                --secondary: #7c3aed;
+                --success: #059669;
+                --danger: #dc2626;
+                --warning: #ea580c;
+                --bg: #ffffff;
+                --bg-secondary: #f1f5f9;
+                --card-bg: #ffffff;
+                --card-border: #e2e8f0;
+                --text: #0f172a;
+                --text-secondary: #64748b;
+                --text-muted: #94a3b8;
+                --scan-color: #3b82f6;
+                --shadow-sm: 0 1px 3px rgba(0,0,0,.06);
+                --shadow-md: 0 4px 16px rgba(0,0,0,.08);
+                --shadow-lg: 0 12px 40px rgba(0,0,0,.12);
+            }
+
+            [data-theme="dark"] {
+                --bg: #0d1117;
+                --bg-secondary: #161b22;
+                --card-bg: #1c2128;
+                --card-border: #30363d;
+                --text: #e6edf3;
+                --text-secondary: #8b949e;
+                --text-muted: #6e7681;
+                --shadow-sm: 0 1px 3px rgba(0,0,0,.4);
+                --shadow-md: 0 4px 16px rgba(0,0,0,.5);
+                --shadow-lg: 0 12px 40px rgba(0,0,0,.6);
+            }
+
+            body {
+                font-family: 'Sora', -apple-system, sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                min-height: 100vh;
+                overflow-x: hidden;
+            }
+
+            .container {
+                max-width: 100%;
+                width: 100%;
+                margin: 0 auto;
+                padding: 16px;
+                padding-bottom: 120px;
+                min-height: 100vh;
+            }
+
+            /* ─── Header ─────────────────────────────── */
+            .header {
+                text-align: center;
+                padding: 20px 16px;
+                background: var(--bg);
+                border: none;
+                border-radius: 0;
+                margin-bottom: 16px;
+                box-shadow: none;
+                animation: slideUp .5s ease both;
+                position: relative;
+            }
+            .header h1 { font-size: 24px; font-weight: 800; letter-spacing: -.5px; }
+            .header p { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+            .header-donation {
+                margin-top: 10px;
+                display: flex;
+                justify-content: center;
+            }
+
+            .donation-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 14px;
+                border-radius: 999px;
+                border: none;
+                background: linear-gradient(135deg,#2563eb,#7c3aed);
+                color: #fff;
+                font-size: 11px;
+                font-weight: 600;
+                box-shadow: var(--shadow-sm);
+                cursor: pointer;
+                transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+            }
+
+            .donation-pill:hover {
+                transform: translateY(-1px);
+                box-shadow: var(--shadow-md);
+            }
+
+            .donation-pill:active {
+                transform: translateY(0);
+                opacity: .9;
+            }
+
+            .donation-icon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 20px;
+                height: 20px;
+                border-radius: 999px;
+                background: rgba(255,255,255,.15);
+                font-size: 12px;
+            }
+
+            .donation-text {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .donation-label {
+                font-size: 11px;
+                font-weight: 700;
+            }
+
+            .donation-sub {
+                font-size: 10px;
+                opacity: .85;
+            }
+
+            /* ─── Stats ──────────────────────────────── */
+            .stats-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+                margin-bottom: 16px;
+                margin-top: 16px;
+                animation: slideUp .5s ease .05s both;
+            }
+            .stat-card {
+                padding: 16px 12px;
+                border-radius: 14px;
+                color: white;
+                text-align: center;
+            }
+            .stat-card.a { background: linear-gradient(135deg,#2563eb,#7c3aed); }
+            .stat-card.b { background: linear-gradient(135deg,#ea580c,#dc2626); }
+            .stat-card.c { background: linear-gradient(135deg,#059669,#047857); }
+            .stat-label { font-size: 11px; opacity: .85; margin-bottom: 4px; }
+            .stat-value { font-size: 26px; font-weight: 700; }
+
+            /* ─── Bottom Navigation ──────────────────── */
+            .bottom-nav {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                height: 80px;
+                background: var(--card-bg);
+                border-top: 1px solid var(--card-border);
+                box-shadow: 0 -2px 12px rgba(0,0,0,.08);
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-around;
+                padding-top: 12px;
+                gap: 12px;
+                z-index: 100;
+            }
+
+            [data-theme="dark"] .bottom-nav {
+                box-shadow: 0 -2px 12px rgba(0,0,0,.4);
+            }
+
+            .nav-item {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                padding: 8px;
+                border: none;
+                background: transparent;
+                color: var(--text-secondary);
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all .25s ease;
+                font-family: inherit;
+                position: relative;
+            }
+
+            .nav-item.active {
+                color: var(--primary);
+            }
+
+            .nav-item svg {
+                width: 24px;
+                height: 24px;
+                transition: all .25s ease;
+            }
+
+            .nav-item.active svg {
+                color: var(--primary);
+            }
+
+            /* Center QR Scanner Button */
+            .nav-item.qr-nav {
+                width: 56px;
+                height: 56px;
+                border-radius: 50%;
+                background: linear-gradient(135deg,#2563eb,#7c3aed);
+                color: white;
+                box-shadow: 0 8px 32px rgba(37,99,235,.35);
+                padding: 0;
+                gap: 0;
+                flex: 0 0 auto;
+                margin: -8px -4px 0 -4px;
+                z-index: 101;
+                position: relative;
+            }
+
+            .nav-item.qr-nav svg {
+                width: 28px;
+                height: 28px;
+                color: white;
+            }
+
+            .nav-item.qr-nav span {
+                display: none;
+            }
+
+            .nav-item.qr-nav:hover {
+                transform: scale(1.08);
+                box-shadow: 0 12px 40px rgba(37,99,235,.5);
+            }
+
+            .nav-item.qr-nav:active {
+                transform: scale(0.98);
+            }
+
+            /* Tab content styling */
+            .tabs {
+                display: none;
+            }
+
+            .tab { display: none; }
+            .tab-content { display: none; animation: fadeIn .3s ease; }
+            .tab-content.active { display: block; }
+
+            /* ─── Cards ──────────────────────────────── */
+            .card {
+                background: var(--card-bg);
+                border: 1px solid var(--card-border);
+                border-radius: 16px; padding: 20px;
+                margin-bottom: 16px; box-shadow: var(--shadow-sm);
+                animation: slideUp .5s ease both;
+            }
+            .card-header {
+                display: flex; justify-content: space-between;
+                align-items: center; margin-bottom: 16px;
+            }
+            .card-title {
+                font-size: 16px; font-weight: 700;
+                display: flex; align-items: center; gap: 8px;
+            }
+            .card-badge {
+                background: linear-gradient(135deg,#2563eb,#7c3aed);
+                color: white; padding: 3px 10px;
+                border-radius: 20px; font-size: 11px; font-weight: 600;
+            }
+
+            /* ─── Telegram Native QR Scanner UI ─────── */
+            .scanner-card-body {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+                padding: 8px 0;
+            }
+
+            .scanner-tg-icon {
+                width: 100px; height: 100px;
+                border-radius: 28px;
+                background: linear-gradient(135deg, #2563eb, #7c3aed);
+                display: flex; align-items: center; justify-content: center;
+                box-shadow: 0 8px 32px rgba(37,99,235,.35);
+                position: relative;
+                transition: transform .2s ease;
+            }
+            .scanner-tg-icon::after {
+                content: '';
+                position: absolute; inset: -4px;
+                border-radius: 32px;
+                background: linear-gradient(135deg, rgba(37,99,235,.2), rgba(124,58,237,.2));
+                animation: pulseRing 2s ease-in-out infinite;
+            }
+            @keyframes pulseRing {
+                0%,100% { transform: scale(1); opacity: .6; }
+                50%      { transform: scale(1.08); opacity: 1; }
+            }
+
+            .scanner-tg-icon.scanning {
+                animation: scanPulse .8s ease-in-out infinite alternate;
+            }
+            @keyframes scanPulse {
+                from { box-shadow: 0 8px 32px rgba(37,99,235,.35); }
+                to   { box-shadow: 0 8px 48px rgba(37,99,235,.7); }
+            }
+
+            .scanner-tg-icon.success {
+                background: linear-gradient(135deg, #059669, #047857);
+                box-shadow: 0 8px 32px rgba(5,150,105,.5);
+                animation: none;
+            }
+
+            .scanner-status {
+                text-align: center;
+            }
+            .scanner-status-title {
+                font-size: 17px; font-weight: 700;
+                color: var(--text); margin-bottom: 6px;
+            }
+            .scanner-status-sub {
+                font-size: 13px; color: var(--text-secondary);
+                line-height: 1.5; max-width: 260px; margin: 0 auto;
+            }
+
+            /* Scanned result */
+            .qr-result-box {
+                background: var(--bg-secondary);
+                border: 1px solid var(--card-border);
+                border-radius: 12px; padding: 14px 16px;
+                margin-bottom: 14px; display: none;
+            }
+            .qr-result-box.show { display: block; animation: slideUp .3s ease; }
+            .qr-result-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+            .qr-result-url {
+                font-size: 12px; color: var(--primary);
+                word-break: break-all; font-family: monospace;
+                font-weight: 600;
+            }
+
+            /* ─── Buttons ────────────────────────────── */
+            .btn {
+                padding: 12px 20px; border: none; border-radius: 12px;
+                font-size: 14px; font-weight: 600; cursor: pointer;
+                transition: all .25s ease; display: inline-flex;
+                align-items: center; gap: 8px; justify-content: center;
+                font-family: inherit; text-decoration: none; flex: 1;
+            }
+            .btn:disabled { opacity: .55; cursor: not-allowed; }
+            .btn:not(:disabled):hover { transform: translateY(-1px); }
+            .btn-primary { background: linear-gradient(135deg,#2563eb,#7c3aed); color: white; box-shadow: var(--shadow-md); }
+            .btn-secondary { background: var(--bg-secondary); color: var(--text); border: 1px solid var(--card-border); }
+            .btn-danger { background: linear-gradient(135deg,#ef4444,#991b1b); color: white; }
+            .btn-success { background: linear-gradient(135deg,#059669,#047857); color: white; }
+            .btn-warn { background: linear-gradient(135deg,#f59e0b,#d97706); color: white; }
+            .btn-full { width: 100%; }
+            .icon-btn { width: 16px; height: 16px; flex-shrink: 0; }
+
+            .action-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+            .action-bar .btn { flex: 1; min-width: 130px; }
+
+            /* ─── Forms ──────────────────────────────── */
+            .form-group { margin-bottom: 14px; }
+            .form-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+            .form-input {
+                width: 100%; padding: 11px 14px;
+                border: 1px solid var(--card-border);
+                border-radius: 10px; font-size: 14px;
+                background: var(--bg); color: var(--text);
+                transition: all .25s ease; font-family: inherit;
+            }
+            .form-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+            .checkbox-wrapper { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+            .checkbox-wrapper input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+            .checkbox-wrapper label { font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+
+            /* ─── User List ──────────────────────────── */
+            .user-item {
+                background: var(--bg-secondary); border: 1px solid var(--card-border);
+                border-radius: 12px; padding: 14px; margin-bottom: 10px;
+                transition: border-color .2s ease;
+            }
+            .user-item:hover { border-color: var(--primary); }
+            .user-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+            .user-info h3 { font-size: 15px; font-weight: 600; }
+            .user-info p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+            .user-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+            .badge { padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+            .badge-success { background: rgba(5,150,105,.12); color: #059669; }
+            .badge-danger { background: rgba(220,38,38,.12); color: #dc2626; }
+            .badge-warning { background: rgba(234,88,12,.12); color: #ea580c; }
+            .user-meta {
+                display: grid; grid-template-columns: repeat(2,1fr);
+                gap: 8px; margin-bottom: 10px; padding: 10px;
+                background: var(--bg); border-radius: 8px;
+            }
+            .meta-label { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+            .meta-value { font-size: 13px; font-weight: 600; }
+            .user-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+            .user-actions .btn { flex: 1; min-width: 100px; padding: 9px 14px; font-size: 12px; }
+
+            /* ─── Logs ───────────────────────────────── */
+            #log-container {
+                max-height: 380px; overflow-y: auto; border-radius: 12px;
+                border: 1px solid var(--card-border);
+            }
+            #log-container::-webkit-scrollbar { width: 6px; }
+            #log-container::-webkit-scrollbar-track { background: transparent; }
+            #log-container::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 6px; }
+            .log-item {
+                padding: 10px 14px; border-left: 3px solid;
+                font-size: 12px; line-height: 1.5;
+                background: var(--bg-secondary);
+                border-bottom: 1px solid var(--card-border);
+            }
+            .log-item:last-child { border-bottom: none; }
+            .log-item.log-info { border-left-color: #3b82f6; }
+            .log-item.log-success { border-left-color: #059669; }
+            .log-item.log-error { border-left-color: #dc2626; }
+            .log-time { color: var(--text-muted); font-size: 10px; margin-right: 6px; }
+            .log-message { font-weight: 500; }
+            .log-detail { color: var(--text-secondary); font-size: 11px; margin-top: 3px; font-family: monospace; }
+
+            /* ─── Empty States ───────────────────────── */
+            .empty-state {
+                text-align: center; padding: 48px 20px;
+                color: var(--text-secondary);
+            }
+            .empty-state svg { width: 60px; height: 60px; margin-bottom: 12px; opacity: .25; }
+            .empty-state h3 { font-size: 16px; margin-bottom: 6px; color: var(--text); }
+            .empty-state p { font-size: 13px; }
+
+            /* ─── Share ──────────────────────────────── */
+            .share-code-box {
+                background: var(--bg-secondary);
+                border: 1px solid var(--card-border);
+                border-radius: 12px; padding: 16px; margin-top: 12px;
+                display: none; animation: slideUp .3s ease;
+            }
+            .share-code-box.show { display: block; }
+            .share-code-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+            .share-code-value {
+                font-size: 20px; font-weight: 800; color: var(--primary);
+                user-select: all; letter-spacing: .05em; margin-bottom: 10px;
+            }
+
+            /* ─── Animations ─────────────────────────── */
+            @keyframes slideUp {
+                from { opacity: 0; transform: translateY(16px); }
+                to   { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; } to { opacity: 1; }
+            }
+            .loading {
+                display: inline-block; width: 14px; height: 14px;
+                border: 2px solid rgba(255,255,255,.3);
+                border-radius: 50%; border-top-color: white;
+                animation: spin .7s linear infinite; flex-shrink: 0;
+            }
+            @keyframes spin { to { transform: rotate(360deg); } }
+
+            /* ─── Toast ──────────────────────────────── */
+            .toast {
+                position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+                background: var(--card-bg); color: var(--text);
+                padding: 12px 20px; border-radius: 12px;
+                box-shadow: var(--shadow-lg); z-index: 9999;
+                border: 1px solid var(--card-border);
+                font-size: 13px; font-weight: 500;
+                animation: slideUp .3s ease; max-width: 88%;
+                text-align: center;
+            }
+
+            /* ─── Admin ─────────────────────────────── */
+            .admin-only { display: none; }
+            .admin-switch { display: none; }
+            .admin-enabled .admin-switch { display: inline-flex; }
+            .admin-stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .admin-list { display: flex; flex-direction: column; gap: 8px; }
+            .admin-row {
+                background: var(--bg-secondary);
+                border: 1px solid var(--card-border);
+                border-radius: 12px;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .admin-row-title { font-size: 13px; font-weight: 700; }
+            .admin-row-meta { font-size: 11px; color: var(--text-secondary); word-break: break-all; }
+            .admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+            .admin-row-actions .btn { flex: 0; min-width: 90px; padding: 8px 12px; font-size: 12px; }
+            .admin-form-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 10px;
+            }
+            .admin-form-grid .form-group { margin-bottom: 0; }
+            .admin-textarea { min-height: 110px; font-family: monospace; }
+
+            .admin-switch-wrap { margin-top: 10px; display: none; justify-content: center; }
+
+            /* ─── Feedback ──────────────────────────── */
+            .star-rating {
+                display: flex;
+                justify-content: center;
+                gap: 8px;
+                font-size: 36px;
+                margin: 20px 0;
+            }
+            .star {
+                cursor: pointer;
+                color: var(--text-muted);
+                transition: all 0.2s ease;
+                user-select: none;
+            }
+            .star.active,
+            .star:hover {
+                color: #fbbf24;
+                transform: scale(1.1);
+            }
+            .feedback-type-selector {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+                margin-bottom: 16px;
+            }
+            .feedback-type-btn {
+                padding: 12px 8px;
+                border: 1px solid var(--card-border);
+                background: var(--bg-secondary);
+                border-radius: 10px;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--text-secondary);
+                transition: all 0.2s ease;
+                text-align: center;
+            }
+            .feedback-type-btn:hover {
+                border-color: var(--primary);
+            }
+            .feedback-type-btn.selected {
+                background: var(--primary);
+                color: white;
+                border-color: var(--primary);
+            }
+            .admin-switch { 
+                width: 16px; 
+                height: 16px; 
+                border-radius: 50%; 
+                border: 3px solid white; 
+                cursor: pointer; 
+                display: none; 
+                font-size: 0; 
+                position: fixed; 
+                top: 12px; 
+                right: 12px; 
+                z-index: 1000; 
+                transition: all 0.3s ease; 
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            }
+            .admin-switch:hover { 
+                transform: scale(1.1);
+            }
+            .mode-user .admin-switch { 
+                background: linear-gradient(135deg, #ef4444, #dc2626);
+            }
+            .mode-admin .admin-switch { 
+                background: linear-gradient(135deg, #22c55e, #16a34a);
+            }
+
+            /* Old admin subtabs - hidden (use bottom nav instead) */
+            .admin-subtabs {
+                display: none;
+            }
+            .admin-subtab {
+                flex: 1;
+                padding: 8px 10px;
+                border: none;
+                background: transparent;
+                color: var(--text-secondary);
+                border-radius: 10px;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all .2s ease;
+                font-family: inherit;
+            }
+            .admin-subtab.active {
+                background: linear-gradient(135deg,#2563eb,#7c3aed);
+                color: white;
+                box-shadow: var(--shadow-md);
+            }
+            .admin-section { display: none; }
+            .admin-section.active { display: block; }
+
+            .mode-user .tab.admin-only { display: none; }
+            .mode-admin .tab.user-only { display: none; }
+            .mode-admin .tab.admin-only { display: flex; }
+
+            .mode-user .tab-content.admin-only { display: none !important; }
+            .mode-admin .tab-content.user-only { display: none !important; }
+
+            .mode-user .bottom-nav.admin-nav { display: none !important; }
+            .mode-admin .bottom-nav.user-nav { display: none !important; }
+            .mode-user .bottom-nav.user-nav { display: flex !important; }
+            .mode-admin .bottom-nav.admin-nav { display: flex !important; }
+
+            @media (max-width: 480px) {
+                .container { padding: 12px; padding-bottom: 130px; }
+            }
+
+            @media (min-width: 481px) {
+                .container {
+                    max-width: 500px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+    <div class="container">
+
+        <!-- Header -->
+        <div class="header">
+            <h1>🎫 QR Token Manager</h1>
+            <p>Scan and manage attendance</p>
+
+            <!--
+            <div class="header-donation">
+                <button class="donation-pill" onclick="openDonation()">
+                    <span class="donation-icon">❤</span>
+                    <span class="donation-text">
+                        <span class="donation-label">Support development</span>
+                        <span class="donation-sub">Buy a coffee for the dev</span>
+                    </span>
+                </button>
+            </div>
+            -->
+
+            <button id="admin-mode-toggle" class="admin-switch" onclick="toggleAdminMode()" title="Toggle Admin Mode"></button>
+        <div class="stats-grid">
+            <div class="stat-card a">
+                <div class="stat-label">Total Users</div>
+                <div class="stat-value" id="stat-users">0</div>
+            </div>
+            <div class="stat-card b">
+                <div class="stat-label">Attendances</div>
+                <div class="stat-value" id="stat-attendances">0</div>
+            </div>
+            <div class="stat-card c">
+                <div class="stat-label">Active Tokens</div>
+                <div class="stat-value" id="stat-active">0</div>
+            </div>
+        </div>
+    </div>
+
+<!-- Bottom Navigation - User Mode -->
+    <div class="bottom-nav user-nav">
+        <button class="nav-item active" data-tab="users" onclick="switchTab('users',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Users</span>
+        </button>
+        <button class="nav-item" data-tab="logs" onclick="switchTab('logs',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <span>Logs</span>
+        </button>
+
+        <!-- Center QR Button -->
+        <button class="nav-item qr-nav" onclick="startTgScan()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+        </button>
+
+        <button class="nav-item" data-tab="share" onclick="switchTab('share',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+            <span>Share</span>
+        </button>
+        <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            <span>Feedback</span>
+        </button>
+    </div>
+
+    <!-- Bottom Navigation - Admin Mode -->
+    <div class="bottom-nav admin-nav" style="display:none;">
+        <button class="nav-item" data-admin-tab="owners" onclick="switchAdminTab('owners',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/>
+                <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+            </svg>
+            <span>Owners</span>
+        </button>
+        <button class="nav-item" data-admin-tab="entries" onclick="switchAdminTab('entries',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Entries</span>
+        </button>
+        <button class="nav-item" data-admin-tab="shares" onclick="switchAdminTab('shares',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+            <span>Shares</span>
+        </button>
+        <button class="nav-item" data-admin-tab="reports" onclick="switchAdminTab('reports',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            <span>Reports</span>
+            </button>
+        </div>
+
+        <!-- ═══ USERS TAB ════════════════════════════════════════ -->
+        <div id="tab-users" class="tab-content user-only active">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+                        </svg>
+                        Add New User
+                    </h2>
+                    <button class="btn btn-secondary" style="flex:0;padding:8px 14px;font-size:12px;" onclick="toggleAddUserForm()">
+                        <span id="toggle-form-text">Hide</span>
+                    </button>
+                </div>
+                <form id="add-user-form" onsubmit="addUser(event)">            
+                        <div class="form-group">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-input" id="user-name" placeholder="Enter name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" id="user-email" placeholder="Enter email" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" id="user-password" placeholder="Enter password" required>
+                    </div>
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="remember-me" checked>
+                        <label for="remember-me">Remember me</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full" style="margin-top:14px;">
+                        <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+                        </svg>
+                        Add User
+                    </button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                        </svg>
+                        User List
+                    </h2>
+                    <span class="card-badge" id="user-count">0 Users</span>
+                </div>
+                <div class="action-bar">
+                    <button id="renew-all-btn" class="btn btn-primary" onclick="renewAllTokens()">
+                        <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                        </svg>
+                        Renew All
+                    </button>
+                    <button class="btn btn-danger" onclick="clearAllUsers()">
+                        <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                        </svg>
+                        Clear All
+                    </button>
+                </div>
+                <div id="users-list"></div>
+            </div>
+        </div>
+
+        <!-- ═══ LOGS TAB ══════════════════════════════════════════ -->
+        <div id="tab-logs" class="tab-content user-only">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        Activity Logs
+                    </h2>
+                    <button class="btn btn-secondary" style="flex:0;padding:8px 14px;font-size:12px;" onclick="clearLogs()">Clear</button>
+                </div>
+                <div id="log-container">
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        <h3>No logs yet</h3>
+                        <p>Activity logs will appear here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ SHARE TAB ═════════════════════════════════════════ -->
+        <div id="tab-share" class="tab-content user-only">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                            <polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
+                        </svg>
+                        Export Users
+                    </h2>
+                    <span class="card-badge" id="selected-count">0 Selected</span>
+                </div>
+                <div class="action-bar">
+                    <button class="btn btn-secondary" onclick="selectAllUsers()">Select All</button>
+                    <button class="btn btn-secondary" onclick="deselectAllUsers()">Deselect All</button>
+                </div>
+                <div id="export-users-list"></div>
+                <button class="btn btn-primary btn-full" style="margin-top:12px;" onclick="generateShareCode()">
+                    <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                    </svg>
+                    Generate Share Code
+                </button>
+                <div class="share-code-box" id="share-code-display">
+                    <div class="share-code-label">Share Code (One-Time Use)</div>
+                    <div class="share-code-value" id="generated-code"></div>
+                    <button class="btn btn-secondary btn-full" onclick="copyShareCode()">📋 Copy Code</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Import Users
+                    </h2>
+                </div>
+                <form id="import-form" onsubmit="importUsersFromCode(event)">
+                    <div class="form-group">
+                        <label class="form-label">Enter Share Code</label>
+                        <input type="text" class="form-input" id="import-code" placeholder="Enter code" required>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-full">
+                        <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        Import Users
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ═══ FEEDBACK TAB ══════════════════════════════════════ -->
+        <div id="tab-feedback" class="tab-content user-only">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                        </svg>
+                        Feedback & Rating
+                    </h2>
+                </div>
+
+                <form onsubmit="submitFeedback(event)" style="padding: 4px 0;">
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">
+                            How would you rate this app?
+                        </div>
+                        <div class="star-rating" id="star-rating">
+                            <span class="star" data-rating="1" onclick="setRating(1)">★</span>
+                            <span class="star" data-rating="2" onclick="setRating(2)">★</span>
+                            <span class="star" data-rating="3" onclick="setRating(3)">★</span>
+                            <span class="star" data-rating="4" onclick="setRating(4)">★</span>
+                            <span class="star" data-rating="5" onclick="setRating(5)">★</span>
+                        </div>
+                    </div>
+
+                    <div class="form-label">Feedback Type</div>
+                    <div class="feedback-type-selector">
+                        <div class="feedback-type-btn selected" data-type="general" onclick="selectFeedbackType('general')">
+                            💬<br/> General
+                        </div>
+                        <div class="feedback-type-btn" data-type="improvement" onclick="selectFeedbackType('improvement')">
+                            💡<br/> Improvement
+                        </div>
+                        <div class="feedback-type-btn" data-type="bug" onclick="selectFeedbackType('bug')">
+                            🐛<br/> Bug Report
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="feedback-message">Your Message</label>
+                        <textarea 
+                            id="feedback-message" 
+                            class="form-input" 
+                            placeholder="Share your thoughts, report issues, or suggest improvements..."
+                            rows="6"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                        Submit Feedback
+                    </button>
+                </form>
+
+                <div style="margin-top: 20px; padding: 12px; background: var(--bg-secondary); border-radius: 10px; font-size: 12px; color: var(--text-secondary);">
+                    <strong>📢 Your voice matters!</strong><br>
+                    We appreciate your feedback. It helps us improve the app for everyone.
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ ADMIN TAB ════════════════════════════════════════ -->
+        <div id="tab-admin" class="tab-content admin-only">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M12 3l7 4v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/>
+                        </svg>
+                        Admin Overview
+                    </h2>
+                    <button class="btn btn-secondary" onclick="loadAdminStats()">Refresh</button>
+                </div>
+                <div class="stats-grid admin-stats-grid">
+                    <div class="stat-card a">
+                        <div class="stat-label">Owners</div>
+                        <div class="stat-value" id="admin-owners-count">0</div>
+                    </div>
+                    <div class="stat-card b">
+                        <div class="stat-label">User Entries</div>
+                        <div class="stat-value" id="admin-entries-count">0</div>
+                    </div>
+                    <div class="stat-card c">
+                        <div class="stat-label">Share Codes</div>
+                        <div class="stat-value" id="admin-shares-count">0</div>
+                    </div>
+                    <div class="stat-card a">
+                        <div class="stat-label">Share Used</div>
+                        <div class="stat-value" id="admin-shares-used-count">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-subtabs">
+                <button class="admin-subtab active" data-admin-tab="owners" onclick="switchAdminTab('owners', this)">Owners</button>
+                <button class="admin-subtab" data-admin-tab="entries" onclick="switchAdminTab('entries', this)">User Entries</button>
+                <button class="admin-subtab" data-admin-tab="shares" onclick="switchAdminTab('shares', this)">Share Codes</button>
+                <button class="admin-subtab" data-admin-tab="reports" onclick="switchAdminTab('reports', this)">Reports</button>
+            </div>
+
+            <div id="admin-section-owners" class="admin-section active">
+                <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Owners</h2>
+                    <button class="btn btn-secondary" onclick="loadOwners()">Refresh</button>
+                </div>
+                <div class="form-group">
+                    <input class="form-input" id="admin-owners-q" placeholder="Search by login or tg_id" />
+                </div>
+                <div class="admin-list" id="admin-owners-list"></div>
+
+                <div style="margin-top:14px;">
+                    <div class="form-label">Owner Form</div>
+                    <div class="admin-form-grid">
+                        <div class="form-group" style="display:none;"><input class="form-input" id="admin-owner-form-id" placeholder="id" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-owner-form-tgid" placeholder="tg_id" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-owner-form-login" placeholder="login" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-owner-form-pass" placeholder="password" /></div>
+                    </div>
+                    <div class="action-bar" style="margin-top:10px;">
+                        <button class="btn btn-primary" onclick="saveOwner()">Save Owner</button>
+                        <button class="btn btn-secondary" onclick="resetOwnerForm()">Clear</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <div id="admin-section-entries" class="admin-section">
+                <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">User Entries</h2>
+                    <button class="btn btn-secondary" onclick="loadUserEntries()">Refresh</button>
+                </div>
+                <div class="form-group">
+                    <input class="form-input" id="admin-entries-q" placeholder="Search by email, name, or owner_id" />
+                </div>
+                <div class="admin-list" id="admin-entries-list"></div>
+
+                <div style="margin-top:14px;">
+                    <div class="form-label">Entry Form</div>
+                    <div class="admin-form-grid">
+                        <div class="form-group" style="display:none;"><input class="form-input" id="admin-entry-form-id" placeholder="id" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-entry-form-owner" placeholder="owner_id" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-entry-form-name" placeholder="name" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-entry-form-email" placeholder="email" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-entry-form-pass" placeholder="password" /></div>
+                    </div>
+                    <div class="action-bar" style="margin-top:10px;">
+                        <button class="btn btn-primary" onclick="saveUserEntry()">Save Entry</button>
+                        <button class="btn btn-secondary" onclick="resetEntryForm()">Clear</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <div id="admin-section-shares" class="admin-section">
+                <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Share Codes</h2>
+                    <button class="btn btn-secondary" onclick="loadShareCodes()">Refresh</button>
+                </div>
+                <div class="admin-form-grid" style="margin-bottom:10px;">
+                    <div class="form-group">
+                        <input class="form-input" id="admin-shares-q" placeholder="Search by code" />
+                    </div>
+                    <div class="form-group">
+                        <select class="form-input" id="admin-shares-used">
+                            <option value="">All</option>
+                            <option value="true">Used</option>
+                            <option value="false">Unused</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="admin-list" id="admin-shares-list"></div>
+
+                <div style="margin-top:14px;">
+                    <div class="form-label">Share Code Form</div>
+                    <div class="admin-form-grid">
+                        <div class="form-group" style="display:none;"><input class="form-input" id="admin-share-form-id" placeholder="id" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-share-form-code" placeholder="code (optional)" /></div>
+                        <div class="form-group"><input class="form-input" id="admin-share-form-exp" placeholder="expires_at (ISO optional)" /></div>
+                        <div class="form-group">
+                            <select class="form-input" id="admin-share-form-used">
+                                <option value="">used (unchanged)</option>
+                                <option value="true">true</option>
+                                <option value="false">false</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:8px;">
+                        <textarea class="form-input admin-textarea" id="admin-share-form-users" placeholder='users_data JSON array'></textarea>
+                    </div>
+                    <div class="action-bar" style="margin-top:10px;">
+                        <button class="btn btn-primary" onclick="saveShareCode()">Save Share Code</button>
+                        <button class="btn btn-secondary" onclick="resetShareForm()">Clear</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <div id="admin-section-reports" class="admin-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Feedback Reports</h2>
+                        <button class="btn btn-secondary" onclick="loadReports()">Refresh</button>
+                    </div>
+                    <div class="admin-form-grid" style="margin-bottom:10px;">
+                        <div class="form-group">
+                            <select class="form-input" id="admin-reports-type">
+                                <option value="">All Types</option>
+                                <option value="general">General</option>
+                                <option value="improvement">Improvement</option>
+                                <option value="bug">Bug Report</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <select class="form-input" id="admin-reports-rating">
+                                <option value="">All Ratings</option>
+                                <option value="5">5 Stars</option>
+                                <option value="4">4 Stars</option>
+                                <option value="3">3 Stars</option>
+                                <option value="2">2 Stars</option>
+                                <option value="1">1 Star</option>
+                                <option value="0">No Rating</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="admin-list" id="admin-reports-list"></div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /container -->
+
+    <script>
+    // ─── Telegram init ────────────────────────────────────────────
+    const tg = window.Telegram?.WebApp || { 
+        ready(){}, expand(){}, colorScheme:'light',
+        HapticFeedback:{ impactOccurred(){}, notificationOccurred(){} }
+    };
+    tg.ready(); tg.expand();
+    if (tg.colorScheme === 'dark') document.documentElement.setAttribute('data-theme','dark');
+
+    // ─── Storage ──────────────────────────────────────────────────
+    const KEY = { USERS:'qr_users', LOGS:'qr_logs' };
+    let users   = JSON.parse(localStorage.getItem(KEY.USERS)  || '[]');
+    let logs    = JSON.parse(localStorage.getItem(KEY.LOGS)   || '[]');
+    let scannedUrl = '';
+    let selectedUserIndices = new Set();
+
+    // ─── API Config ───────────────────────────────────────────────
+    const USE_PROXY   = true;
+    const PROXY_BASE  = 'https://mecafano-hero.vercel.app/api';
+    const API_BASE    = USE_PROXY ? PROXY_BASE : 'https://api.newuzbekistan.hero.study/v1';
+    const API_ENDPOINTS = {
+        LOGIN:          USE_PROXY ? `${API_BASE}/login` : `${API_BASE}/users/login?lang=en`,
+        QR_ACTIVATE:    `${API_BASE}/qr-activate`,
+        SHARE_CREATE:   `${API_BASE}/share-code-create`,
+        SHARE_RETRIEVE: `${API_BASE}/share-code-retrieve`,
+        USER_SYNC:      `${API_BASE}/user-entry-add-by-tgid`,
+        ADMIN:          `${API_BASE}/admin`,
+        FEEDBACK:       `${API_BASE}/feedback`
+    };
+
+    const ADMIN_MODE_KEY = 'qr_admin_mode';
+    let adminEnabled = false;
+    let adminMode = false;
+    let feedbackRating = 0;
+    let feedbackType = 'general';
+    let ownersCache = new Map();
+
+    // ─── Init ─────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        document.body.classList.add('mode-user');
+        renderUsers(); renderLogs(); updateStats(); renderExportUsersList();
+        initAdmin();
+        startTokenAutoRefresh();
+        
+        // Auto-reload reports when filters change
+        const typeFilter = document.getElementById('admin-reports-type');
+        const ratingFilter = document.getElementById('admin-reports-rating');
+        if (typeFilter) typeFilter.addEventListener('change', loadReports);
+        if (ratingFilter) ratingFilter.addEventListener('change', loadReports);
+
+        // Admin search inputs — debounced
+        let debounceTimers = {};
+        function debounceSearch(inputId, loadFn, delay = 400) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            el.addEventListener('input', () => {
+                clearTimeout(debounceTimers[inputId]);
+                debounceTimers[inputId] = setTimeout(loadFn, delay);
+            });
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { clearTimeout(debounceTimers[inputId]); loadFn(); }
+            });
+        }
+        debounceSearch('admin-owners-q', loadOwners);
+        debounceSearch('admin-entries-q', loadUserEntries);
+        debounceSearch('admin-shares-q', loadShareCodes);
+
+        // Share codes "used" filter
+        const usedFilter = document.getElementById('admin-shares-used');
+        if (usedFilter) usedFilter.addEventListener('change', loadShareCodes);
+    });
+
+    // ─── Tabs ──────���──────────────────────────────────────────────
+    function switchTab(name, btn) {
+        // Only handle user nav items (not admin nav items)
+        if (name !== 'admin') {
+            const targetBtn = btn || document.querySelector(`.user-nav .nav-item[data-tab="${name}"]`);
+            if (!targetBtn) return;
+            document.querySelectorAll('.user-nav .nav-item').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            targetBtn.classList.add('active');
+            const targetPanel = document.getElementById(`tab-${name}`);
+            if (targetPanel) targetPanel.classList.add('active');
+            tg.HapticFeedback.impactOccurred('light');
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // TELEGRAM NATIVE QR SCANNER
+    // Uses tg.showScanQrPopup() — same engine as Telegram's own QR login
+    // ═══════════════════════════════════════════════════════════════
+    let scanActive = false;
+
+    function startTgScan() {
+        // If something left the scanner in an \"active\" state, force-reset so user can reopen it
+        if (scanActive) {
+            try { tg.closeScanQrPopup(); } catch (_) {}
+            scanActive = false;
+        }
+        scanActive = true;
+
+        addLog('info', 'Opening Telegram QR scanner');
+        showToast('📷 Opening QR scanner...');
+
+        // Track whether a result came in before popup closed
+        let gotResult = false;
+
+        tg.showScanQrPopup(
+            { text: 'Scan attendance QR code' },
+            (result) => {
+                gotResult = true;
+                clearTimeout(window._scanResetTimer);
+                tg.closeScanQrPopup();
+                onQRDetected(result);
+                return true; // close popup after first scan
+            }
+        );
+
+        // Telegram fires no event on cancel/dismiss.
+        // Detect it by listening for the mini app viewport becoming active again —
+        // this fires when the scanner popup closes for ANY reason (scan or cancel).
+        tg.onEvent('viewportChanged', function onViewport() {
+            tg.offEvent('viewportChanged', onViewport);
+            // Small delay so the scan callback can fire first if it was a real scan
+            setTimeout(() => {
+                if (!gotResult && scanActive) {
+                    scanActive = false;
+                    addLog('info', 'Scanner closed');
+                }
+            }, 300);
+        });
+
+        // Hard fallback — 60s max in case viewportChanged doesn't fire
+        window._scanResetTimer = setTimeout(() => {
+            if (scanActive) {
+                scanActive = false;
+                addLog('info', 'Scanner timeout');
+            }
+        }, 60000);
+    }
+
+    function onQRDetected(text) {
+        clearTimeout(window._scanResetTimer);
+        scanActive  = false;
+        scannedUrl  = text;
+
+        addLog('success', '✅ QR Detected', text);
+        showToast('✅ QR Scanned! Activating…');
+        tg.HapticFeedback.notificationOccurred('success');
+
+        // Activate immediately to minimize risk of QR expiry
+        activateScannedQR();
+    }
+
+
+
+    // ═══════════════════════════════════════════════════════════════
+    // USER MANAGEMENT
+    // ═══════════════════════════════════════════════════════════════
+    function toggleAddUserForm() {
+        const form = document.getElementById('add-user-form');
+        const toggleText = document.getElementById('toggle-form-text');
+        
+        if (form.style.display === 'none') {
+            form.style.display = 'block';
+            toggleText.textContent = 'Hide';
+        } else {
+            form.style.display = 'none';
+            toggleText.textContent = 'Show';
+        }
+        tg.HapticFeedback.impactOccurred('light');
+    }
+
+    async function addUser(e) {
+        e.preventDefault();
+        const name     = document.getElementById('user-name').value;
+        const email    = document.getElementById('user-email').value;
+        const password = document.getElementById('user-password').value;
+        const remember = document.getElementById('remember-me').checked;
+        const btn      = e.target.querySelector('button[type="submit"]');
+        const orig     = btn.innerHTML;
+        btn.disabled   = true;
+        btn.innerHTML  = '<span class="loading"></span>Adding...';
+
+        addLog('info', `Adding: ${name}`, email);
+        try {
+            const d = await loginUser(email, password, remember);
+            users.push({
+                name, email, password, remember,
+                id: d.id, token: d.token,
+                tokenExpiry: new Date(d.identityCookie.expire * 1000).toISOString(),
+                identityCookie: d.identityCookie,
+                attendances: 0, addedAt: new Date().toISOString()
+            });
+            saveUsers();
+            const tgId = getTelegramUserId();
+            if (tgId) {
+                syncUserEntry({ name, email, password }, tgId).catch(() => {});
+            }
+            e.target.reset();
+            addLog('success', `✅ Added: ${name}`);
+            showToast(`✅ ${name} added!`);
+            tg.HapticFeedback.notificationOccurred('success');
+        } catch(err) {
+            addLog('error', `❌ Failed: ${name}`, err.message);
+            showToast(`❌ ${err.message}`);
+            tg.HapticFeedback.notificationOccurred('error');
+        }
+        btn.disabled = false; btn.innerHTML = orig;
+    }
+
+    // ─── Automatic token refresh ─────────────────────────────
+    // Hero tokens live ~72h. Any token older than TOKEN_MAX_AGE_HOURS (50h) is
+    // renewed silently: when the app opens, when it comes back to the front and
+    // every AUTO_REFRESH_CHECK_MS while it stays open.
+    const TOKEN_MAX_AGE_HOURS   = 50;
+    const TOKEN_LIFETIME_HOURS  = 72;
+    const AUTO_REFRESH_CHECK_MS = 15 * 60 * 1000;
+    let autoRefreshRunning = false;
+
+    function needsAutoRefresh(u) {
+        if (!u || !u.token || !u.tokenExpiry) return true;
+        const expiry = Date.parse(u.tokenExpiry);
+        if (!Number.isFinite(expiry)) return true;
+        // a 72h token older than 50h has less than 22h left
+        const leewayMs = (TOKEN_LIFETIME_HOURS - TOKEN_MAX_AGE_HOURS) * 60 * 60 * 1000;
+        return (expiry - Date.now()) <= leewayMs;
+    }
+
+    async function autoRefreshTokens() {
+        if (autoRefreshRunning || !users.length) return;
+        const due = users.map((u, i) => ({ u, i })).filter(({ u }) => needsAutoRefresh(u));
+        if (!due.length) return;
+
+        autoRefreshRunning = true;
+        addLog('info', `Auto refresh: ${due.length} token(s) older than ${TOKEN_MAX_AGE_HOURS}h`);
+        let ok = 0, fail = 0;
+
+        for (const { u, i } of due) {
+            try {
+                const d = await loginUser(u.email, u.password, u.remember);
+                users[i] = { ...users[i], id: d.id, token: d.token,
+                    tokenExpiry: new Date(d.identityCookie.expire * 1000).toISOString(),
+                    identityCookie: d.identityCookie };
+                ok++;
+                addLog('success', `♻️ Auto refreshed: ${u.name || u.email}`);
+            } catch (e) {
+                fail++;
+                addLog('error', `❌ Auto refresh failed: ${u.name || u.email}`, e.message);
+            }
+        }
+
+        saveUsers();
+        if (ok) showToast(`♻️ ${ok} token(s) auto refreshed`);
+        if (fail) showToast(`❌ ${fail} token(s) could not be refreshed`);
+        autoRefreshRunning = false;
+    }
+
+    function startTokenAutoRefresh() {
+        autoRefreshTokens();
+        setInterval(autoRefreshTokens, AUTO_REFRESH_CHECK_MS);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) autoRefreshTokens();
+        });
+    }
+
+    function saveUsers() {
+        localStorage.setItem(KEY.USERS, JSON.stringify(users));
+        renderUsers(); updateStats(); renderExportUsersList();
+    }
+
+    function renderUsers() {
+        const c = document.getElementById('users-list');
+        document.getElementById('user-count').textContent = `${users.length} Users`;
+        if (!users.length) {
+            c.innerHTML = `<div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                </svg><h3>No users yet</h3><p>Add your first user to get started</p></div>`;
+            return;
+        }
+        c.innerHTML = users.map((u,i) => {
+            const exp = new Date(u.tokenExpiry) < new Date();
+            return `<div class="user-item">
+                <div class="user-header">
+                    <div class="user-info"><h3>${u.name}</h3><p>${u.email}</p></div>
+                    <div class="user-badges">
+                        <span class="badge ${exp ? 'badge-danger' : 'badge-success'}">${exp ? '🔴 Expired' : '🟢 Active'}</span>
+                        ${u.attendances > 0 ? `<span class="badge badge-warning">🎫 ${u.attendances}</span>` : ''}
+                    </div>
+                </div>
+                <div class="user-meta">
+                    <div><div class="meta-label">Token Expiry</div><div class="meta-value">${new Date(u.tokenExpiry).toLocaleDateString()}</div></div>
+                    <div><div class="meta-label">Added</div><div class="meta-value">${new Date(u.addedAt).toLocaleDateString()}</div></div>
+                </div>
+                <div class="user-actions">
+                    <button class="btn btn-primary" onclick="renewUserToken(${i})">
+                        <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                        </svg>Renew
+                    </button>
+                    <button class="btn btn-danger" onclick="deleteUser(${i})">
+                        <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                        </svg>Delete
+                    </button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function deleteUser(i) {
+        if (!confirm(`Delete ${users[i].name}?`)) return;
+        const n = users[i].name;
+        users.splice(i,1); saveUsers();
+        addLog('success', `✅ Deleted: ${n}`);
+        showToast(`✅ ${n} deleted`);
+        tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    function clearAllUsers() {
+        if (!confirm('Delete all users? This cannot be undone!')) return;
+        users = []; saveUsers();
+        addLog('info', 'All users cleared');
+        showToast('🗑️ All users cleared');
+        tg.HapticFeedback.notificationOccurred('warning');
+    }
+
+    window.renewUserToken = async function(i) {
+        const u    = users[i];
+        const items= document.querySelectorAll('.user-item');
+        const btn  = items[i].querySelector('.btn-primary');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading"></span>Renewing...';
+        addLog('info', `Renewing: ${u.name}`);
+        try {
+            const d = await loginUser(u.email, u.password, u.remember);
+            users[i] = { ...u, id:d.id, token:d.token,
+                tokenExpiry: new Date(d.identityCookie.expire * 1000).toISOString(),
+                identityCookie: d.identityCookie };
+            saveUsers();
+            addLog('success', `✅ Renewed: ${u.name}`);
+            showToast(`✅ Renewed for ${u.name}!`);
+            tg.HapticFeedback.notificationOccurred('success');
+        } catch(err) {
+            addLog('error', `❌ Renew failed: ${u.name}`, err.message);
+            showToast(`❌ Failed for ${u.name}`);
+            tg.HapticFeedback.notificationOccurred('error');
+            btn.disabled = false; btn.innerHTML = orig;
+        }
+    };
+
+    async function renewAllTokens() {
+        if (!users.length) { showToast('⚠️ No users to renew'); return; }
+        const btn  = document.getElementById('renew-all-btn');
+        const orig = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<span class="loading"></span>Renewing All...';
+        let ok = 0, fail = 0;
+        for (let i = 0; i < users.length; i++) {
+            try {
+                const d = await loginUser(users[i].email, users[i].password, users[i].remember);
+                users[i] = { ...users[i], id:d.id, token:d.token,
+                    tokenExpiry: new Date(d.identityCookie.expire * 1000).toISOString(),
+                    identityCookie: d.identityCookie };
+                addLog('success', `✅ Renewed: ${users[i].name}`); ok++;
+            } catch(e) {
+                addLog('error', `❌ Failed: ${users[i].name}`, e.message); fail++;
+            }
+        }
+        saveUsers();
+        const msg = `✅ ${ok} renewed, ❌ ${fail} failed`;
+        addLog(ok > 0 ? 'success' : 'error', msg);
+        showToast(msg);
+        tg.HapticFeedback.notificationOccurred(ok > 0 ? 'success' : 'error');
+        btn.disabled = false; btn.innerHTML = orig;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // QR ACTIVATION
+    // ═══════════════════════════════════════════════════════════════
+    async function activateScannedQR() {
+        if (!scannedUrl) { showToast('⚠️ Scan QR code first'); return; }
+        if (!users.length) { showToast('⚠️ Add users first'); return; }
+
+        addLog('info', `Activating for ${users.length} users`, scannedUrl);
+
+        const results = await Promise.all(users.map(async (u) => {
+            try {
+                let res;
+                if (USE_PROXY) {
+                    res = await fetch(`${API_ENDPOINTS.QR_ACTIVATE}?url=${encodeURIComponent(scannedUrl)}&token=${encodeURIComponent(u.token)}`);
+                } else {
+                    res = await fetch(scannedUrl, {
+                        headers: { 'Authorization': `Bearer ${u.token}`, 'Content-Type':'application/json' }
+                    });
+                }
+                if (res.ok) {
+                    u.attendances = (u.attendances || 0) + 1;
+                    addLog('success', `✅ ${u.name} attended`, `Total: ${u.attendances}`);
+                    return true;
+                } else {
+                    addLog('error', `❌ Failed: ${u.name}`, await res.text());
+                    return false;
+                }
+            } catch(e) {
+                addLog('error', `❌ Error: ${u.name}`, e.message); return false;
+            }
+        }));
+
+        saveUsers();
+        const ok = results.filter(Boolean).length;
+        const msg = `✅ ${ok} attended, ❌ ${results.length - ok} failed`;
+        addLog(ok > 0 ? 'success' : 'error', msg);
+        showToast(msg);
+        tg.HapticFeedback.notificationOccurred(ok > 0 ? 'success' : 'error');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // LOGS
+    // ═══════════════════════════════════════════════════════════════
+    function addLog(type, message, detail = '') {
+        logs.unshift({ type, message, detail, timestamp: new Date().toISOString() });
+        if (logs.length > 100) logs = logs.slice(0, 100);
+        localStorage.setItem(KEY.LOGS, JSON.stringify(logs));
+        renderLogs();
+    }
+    function renderLogs() {
+        const c = document.getElementById('log-container');
+        if (!logs.length) {
+            c.innerHTML = `<div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                </svg><h3>No logs yet</h3><p>Activity logs will appear here</p></div>`;
+            return;
+        }
+        c.innerHTML = logs.map(l => {
+            const t = new Date(l.timestamp).toLocaleTimeString();
+            return `<div class="log-item log-${l.type}">
+                <span class="log-time">${t}</span>
+                <span class="log-message">${l.message}</span>
+                ${l.detail ? `<div class="log-detail">${l.detail}</div>` : ''}
+            </div>`;
+        }).join('');
+    }
+    function clearLogs() {
+        if (!confirm('Clear all logs?')) return;
+        logs = []; localStorage.setItem(KEY.LOGS, JSON.stringify(logs));
+        renderLogs(); showToast('🗑️ Logs cleared');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // STATS
+    // ═══════════════════════════════════════════════════════════════
+    function updateStats() {
+        document.getElementById('stat-users').textContent = users.length;
+        document.getElementById('stat-attendances').textContent = users.reduce((s,u) => s + (u.attendances||0), 0);
+        document.getElementById('stat-active').textContent = users.filter(u => new Date(u.tokenExpiry) > new Date()).length;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // API
+    // ═══════════════════════════════════════════════════════════════
+    async function loginUser(email, password, remember = true) {
+        const res = await fetch(API_ENDPOINTS.LOGIN, {
+            method: 'POST', mode: 'cors',
+            headers: { 'Content-Type':'application/json', 'Accept':'application/json' },
+            body: JSON.stringify({ clientToken:'', email, pass: password, remember })
+        });
+        if (!res.ok) {
+            const t = await res.text().catch(() => 'Unknown error');
+            throw new Error(`Login failed (${res.status}): ${t}`);
+        }
+        return res.json();
+    }
+
+    function getTelegramUserId() {
+        return tg?.initDataUnsafe?.user?.id || '';
+    }
+
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function adminHeaders() {
+        const tgId = getTelegramUserId();
+        return {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Admin-Tg-Id': String(tgId)
+        };
+    }
+
+    async function adminFetch(url, options = {}) {
+        const res = await fetch(url, {
+            mode: 'cors',
+            ...options,
+            headers: {
+                ...adminHeaders(),
+                ...(options.headers || {})
+            }
+        });
+
+        if (!res.ok) {
+            const t = await res.text().catch(() => '');
+            throw new Error(t || `Request failed (${res.status})`);
+        }
+
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+            return res.json();
+        }
+        return null;
+    }
+
+    async function initAdmin() {
+        try {
+            const stats = await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=stats`);
+            adminEnabled = true;
+            document.body.classList.add('admin-enabled');
+            renderAdminStats(stats);
+            adminMode = localStorage.getItem(ADMIN_MODE_KEY) === '1';
+            const btn = document.getElementById('admin-mode-toggle');
+            if (btn) btn.style.display = 'inline-block';
+            applyAdminMode();
+        } catch (_) {
+            // Not admin or admin not configured
+        }
+    }
+
+    function applyAdminMode() {
+        if (!adminEnabled) return;
+        document.body.classList.toggle('mode-admin', adminMode);
+        document.body.classList.toggle('mode-user', !adminMode);
+        const btn = document.getElementById('admin-mode-toggle');
+        if (btn) btn.textContent = adminMode ? '👤 Exit Admin Mode' : '🛡️ Admin Mode';
+        
+        // Clear active states from user nav
+        document.querySelectorAll('.user-nav .nav-item').forEach(item => item.classList.remove('active'));
+        // Clear active states from admin nav
+        document.querySelectorAll('.admin-nav .nav-item').forEach(item => item.classList.remove('active'));
+        
+        if (adminMode) {
+            document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
+            const adminPanel = document.getElementById('tab-admin');
+            if (adminPanel) adminPanel.classList.add('active');
+
+            // Switch to admin mode - activate first admin nav button and show owners by default
+            const firstAdminBtn = document.querySelector('.admin-nav .nav-item[data-admin-tab="owners"]');
+            if (firstAdminBtn) firstAdminBtn.classList.add('active');
+            switchAdminTab('owners');
+            loadAdminAll();
+        } else {
+            // Switch to user mode - activate users tab
+            switchTab('users');
+        }
+    }
+
+    function toggleAdminMode() {
+        if (!adminEnabled) return;
+        adminMode = !adminMode;
+        localStorage.setItem(ADMIN_MODE_KEY, adminMode ? '1' : '0');
+        applyAdminMode();
+    }
+
+    function renderAdminStats(stats) {
+        if (!stats) return;
+        document.getElementById('admin-owners-count').textContent = stats.owners || 0;
+        document.getElementById('admin-entries-count').textContent = stats.userEntries || 0;
+        document.getElementById('admin-shares-count').textContent = stats.shareCodes || 0;
+        document.getElementById('admin-shares-used-count').textContent = stats.shareCodesUsed || 0;
+    }
+
+    async function loadAdminStats() {
+        try {
+            const stats = await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=stats`);
+            renderAdminStats(stats);
+            showToast('✅ Admin stats updated');
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Failed to load stats'}`);
+        }
+    }
+
+    function loadAdminAll() {
+        if (!document.body.classList.contains('admin-enabled')) return;
+        loadAdminStats();
+        loadOwners();
+        loadUserEntries();
+        loadShareCodes();
+        loadReports();
+    }
+
+    function switchAdminTab(name, btn) {
+        const adminPanel = document.getElementById('tab-admin');
+        if (adminPanel && !adminPanel.classList.contains('active')) {
+            document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
+            adminPanel.classList.add('active');
+        }
+
+        // Update admin nav buttons (bottom navigation)
+        document.querySelectorAll('.admin-nav .nav-item').forEach((b) => b.classList.remove('active'));
+        const navBtn = document.querySelector(`.admin-nav .nav-item[data-admin-tab="${name}"]`);
+        if (navBtn) navBtn.classList.add('active');
+        
+        // Update admin subtab buttons (if they exist - kept for backward compatibility)
+        const subtabBtn = btn || document.querySelector(`.admin-subtab[data-admin-tab="${name}"]`);
+        if (subtabBtn) {
+            document.querySelectorAll('.admin-subtab').forEach((b) => b.classList.remove('active'));
+            subtabBtn.classList.add('active');
+        }
+        
+        // Show active section
+        document.querySelectorAll('.admin-section').forEach((s) => s.classList.remove('active'));
+        const section = document.getElementById(`admin-section-${name}`);
+        if (section) section.classList.add('active');
+    }
+
+    async function loadOwners() {
+        try {
+            const q = document.getElementById('admin-owners-q').value.trim();
+            const url = `${API_ENDPOINTS.ADMIN}?resource=owners&q=${encodeURIComponent(q)}`;
+            const data = await adminFetch(url);
+            // Cache owners for username lookup
+            if (data.items) {
+                data.items.forEach(owner => {
+                    ownersCache.set(owner.id, owner.login);
+                });
+            }
+            renderOwners(data.items || []);
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Failed to load owners'}`);
+        }
+    }
+
+    function renderOwners(items) {
+        const list = document.getElementById('admin-owners-list');
+        if (!items.length) {
+            list.innerHTML = '<div class="empty-state"><h3>No owners found</h3></div>';
+            return;
+        }
+        list.innerHTML = items.map((o) => {
+            const login = escapeHtml(o.login);
+            const tgid = escapeHtml(o.tg_id);
+            const pwd = escapeHtml(o.password || '');
+            return `<div class="admin-row" id="owner-row-${escapeHtml(o.id)}">
+                <div class="admin-row-title">
+                    <span class="view-mode">${login}</span>
+                    <input class="edit-mode form-input" value="${login}" style="display:none;" data-field="login" />
+                </div>
+                <div class="admin-row-meta">
+                    ID: ${escapeHtml(o.id)} | TG: <span class="view-mode">${tgid}</span><input class="edit-mode form-input" value="${tgid}" style="display:none;" data-field="tgid" />
+                </div>
+                <div class="admin-row-meta">
+                    Password: <span class="view-mode">${pwd}</span><input class="edit-mode form-input" value="${pwd}" style="display:none;" data-field="password" />
+                </div>
+                <div class="admin-row-meta">Created: ${new Date(o.created_at).toLocaleString()}</div>
+                <div class="admin-row-actions">
+                    <button class="btn btn-secondary view-mode" onclick="enableInlineEdit('owner-row-${escapeHtml(o.id)}')">Edit</button>
+                    <button class="btn btn-primary edit-mode" style="display:none;" onclick="saveInlineOwner('${escapeHtml(o.id)}')">Save</button>
+                    <button class="btn btn-secondary edit-mode" style="display:none;" onclick="cancelInlineEdit('owner-row-${escapeHtml(o.id)}')">Cancel</button>
+                    <button class="btn btn-danger" onclick="deleteOwner('${escapeHtml(o.id)}')">Delete</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function setOwnerForm(id, login, tgId, password) {
+        document.getElementById('admin-owner-form-id').value = id || '';
+        document.getElementById('admin-owner-form-login').value = login || '';
+        document.getElementById('admin-owner-form-tgid').value = tgId || '';
+        document.getElementById('admin-owner-form-pass').value = password || '';
+    }
+
+    function resetOwnerForm() {
+        setOwnerForm('', '', '', '');
+    }
+
+    async function saveOwner() {
+        const id = document.getElementById('admin-owner-form-id').value.trim();
+        const tgId = document.getElementById('admin-owner-form-tgid').value.trim();
+        const login = document.getElementById('admin-owner-form-login').value.trim();
+        const password = document.getElementById('admin-owner-form-pass').value.trim();
+        if (!tgId || !login || !password) { showToast('⚠️ Fill tg_id, login, password'); return; }
+
+        const method = id ? 'PUT' : 'POST';
+        const payload = id ? { id, tgId, login, password } : { tgId, login, password };
+
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=owners`, {
+                method,
+                body: JSON.stringify(payload)
+            });
+            showToast(id ? '✅ Owner updated' : '✅ Owner created');
+            resetOwnerForm();
+            loadOwners();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Save failed'}`);
+        }
+    }
+
+    async function deleteOwner(id) {
+        if (!confirm('Delete owner?')) return;
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=owners`, {
+                method: 'DELETE',
+                body: JSON.stringify({ id })
+            });
+            showToast('✅ Owner deleted');
+            loadOwners();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Delete failed'}`);
+        }
+    }
+
+    async function loadUserEntries() {
+        try {
+            const q = document.getElementById('admin-entries-q').value.trim();
+            const url = `${API_ENDPOINTS.ADMIN}?resource=entries&q=${encodeURIComponent(q)}`;
+            const data = await adminFetch(url);
+            renderUserEntries(data.items || []);
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Failed to load entries'}`);
+        }
+    }
+
+    function renderUserEntries(items) {
+        const list = document.getElementById('admin-entries-list');
+        if (!items.length) {
+            list.innerHTML = '<div class="empty-state"><h3>No entries found</h3></div>';
+            return;
+        }
+        list.innerHTML = items.map((e) => {
+            const name = escapeHtml(e.name || 'No name');
+            const email = escapeHtml(e.email);
+            const pwd = escapeHtml(e.password || '');
+            const ownerId = escapeHtml(e.owner_id);
+            // Get owner username from cache
+            const ownerUsername = ownersCache.get(e.owner_id) || `ID:${ownerId}`;
+            const ownerDisplay = escapeHtml(ownerUsername);
+            return `<div class="admin-row" id="entry-row-${escapeHtml(e.id)}">
+                <div class="admin-row-title">
+                    <span class="view-mode">${name}</span>
+                    <input class="edit-mode form-input" value="${name}" style="display:none;" data-field="name" />
+                </div>
+                <div class="admin-row-meta">
+                    ID: ${escapeHtml(e.id)} | Owner: <span class="view-mode">${ownerDisplay}</span><input class="edit-mode form-input" value="${ownerId}" style="display:none;" data-field="ownerId" style="width:80px;" />
+                </div>
+                <div class="admin-row-meta">
+                    Email: <span class="view-mode">${email}</span><input class="edit-mode form-input" value="${email}" style="display:none;" data-field="email" /> | Password: <span class="view-mode">${pwd}</span><input class="edit-mode form-input" value="${pwd}" style="display:none;" data-field="password" />
+                </div>
+                <div class="admin-row-meta">Created: ${new Date(e.created_at).toLocaleString()}</div>
+                <div class="admin-row-actions">
+                    <button class="btn btn-secondary view-mode" onclick="enableInlineEdit('entry-row-${escapeHtml(e.id)}')">Edit</button>
+                    <button class="btn btn-primary edit-mode" style="display:none;" onclick="saveInlineEntry('${escapeHtml(e.id)}')">Save</button>
+                    <button class="btn btn-secondary edit-mode" style="display:none;" onclick="cancelInlineEdit('entry-row-${escapeHtml(e.id)}')">Cancel</button>
+                    <button class="btn btn-danger" onclick="deleteUserEntry('${escapeHtml(e.id)}')">Delete</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function setEntryForm(id, ownerId, name, email, password) {
+        document.getElementById('admin-entry-form-id').value = id || '';
+        document.getElementById('admin-entry-form-owner').value = ownerId || '';
+        document.getElementById('admin-entry-form-name').value = name || '';
+        document.getElementById('admin-entry-form-email').value = email || '';
+        document.getElementById('admin-entry-form-pass').value = password || '';
+    }
+
+    function resetEntryForm() {
+        setEntryForm('', '', '', '', '');
+    }
+
+    async function saveUserEntry() {
+        const id = document.getElementById('admin-entry-form-id').value.trim();
+        const ownerId = document.getElementById('admin-entry-form-owner').value.trim();
+        const name = document.getElementById('admin-entry-form-name').value.trim();
+        const email = document.getElementById('admin-entry-form-email').value.trim();
+        const password = document.getElementById('admin-entry-form-pass').value.trim();
+        if (!ownerId || !email || !password) { showToast('⚠️ Fill owner_id, email, password'); return; }
+
+        const method = id ? 'PUT' : 'POST';
+        const payload = id ? { id, ownerId, name, email, password } : { ownerId, name, email, password };
+
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=entries`, {
+                method,
+                body: JSON.stringify(payload)
+            });
+            showToast(id ? '✅ Entry updated' : '✅ Entry created');
+            resetEntryForm();
+            loadUserEntries();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Save failed'}`);
+        }
+    }
+
+    async function deleteUserEntry(id) {
+        if (!confirm('Delete entry?')) return;
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=entries`, {
+                method: 'DELETE',
+                body: JSON.stringify({ id })
+            });
+            showToast('✅ Entry deleted');
+            loadUserEntries();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Delete failed'}`);
+        }
+    }
+
+    async function loadShareCodes() {
+        try {
+            const q = document.getElementById('admin-shares-q').value.trim();
+            const used = document.getElementById('admin-shares-used').value;
+            const params = new URLSearchParams();
+            params.set('resource', 'shares');
+            if (q) params.set('q', q);
+            if (used !== '') params.set('used', used);
+            const url = `${API_ENDPOINTS.ADMIN}?${params.toString()}`;
+            const data = await adminFetch(url);
+            renderShareCodes(data.items || []);
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Failed to load share codes'}`);
+        }
+    }
+
+    function renderShareCodes(items) {
+        const list = document.getElementById('admin-shares-list');
+        if (!items.length) {
+            list.innerHTML = '<div class="empty-state"><h3>No share codes found</h3></div>';
+            return;
+        }
+        list.innerHTML = items.map((s) => {
+            const usersCount = Array.isArray(s.users_data) ? s.users_data.length : 0;
+            const code = escapeHtml(s.code);
+            const exp = escapeHtml(s.expires_at || '');
+            const usedVal = s.used ? 'true' : 'false';
+            const usersJson = escapeHtml(JSON.stringify(s.users_data || []));
+            return `<div class="admin-row" id="share-row-${escapeHtml(s.id)}">
+                <div class="admin-row-title">
+                    <span class="view-mode">${code}</span>
+                    <input class="edit-mode form-input" value="${code}" style="display:none;" data-field="code" />
+                </div>
+                <div class="admin-row-meta">ID: ${escapeHtml(s.id)} | Users: ${usersCount}</div>
+                <div class="admin-row-meta">
+                    Used: <span class="view-mode">${usedVal}</span><select class="edit-mode form-input" style="display:none;width:80px;" data-field="used"><option value="" ${!s.used && s.used !== false ? 'selected' : ''}>-</option><option value="true" ${s.used ? 'selected' : ''}>true</option><option value="false" ${!s.used ? 'selected' : ''}>false</option></select> | Used at: ${s.used_at ? new Date(s.used_at).toLocaleString() : '-'}
+                </div>
+                <div class="admin-row-meta">
+                    Expires: <span class="view-mode">${s.expires_at ? new Date(s.expires_at).toLocaleString() : '-'}</span><input class="edit-mode form-input" value="${exp}" style="display:none;" data-field="expiresAt" placeholder="ISO" />
+                </div>
+                <div class="admin-row-meta view-mode">Users data (${usersCount} items)</div>
+                <textarea class="edit-mode form-input admin-textarea" style="display:none;" data-field="usersData">${usersJson}</textarea>
+                <div class="admin-row-actions">
+                    <button class="btn btn-secondary view-mode" onclick="enableInlineEdit('share-row-${escapeHtml(s.id)}')">Edit</button>
+                    <button class="btn btn-primary edit-mode" style="display:none;" onclick="saveInlineShare('${escapeHtml(s.id)}')">Save</button>
+                    <button class="btn btn-secondary edit-mode" style="display:none;" onclick="cancelInlineEdit('share-row-${escapeHtml(s.id)}')">Cancel</button>
+                    <button class="btn btn-danger" onclick="deleteShareCode('${escapeHtml(s.id)}')">Delete</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function setShareForm(id, code, expiresAt, used, usersJson) {
+        document.getElementById('admin-share-form-id').value = id || '';
+        document.getElementById('admin-share-form-code').value = code || '';
+        document.getElementById('admin-share-form-exp').value = expiresAt || '';
+        document.getElementById('admin-share-form-used').value = used || '';
+        document.getElementById('admin-share-form-users').value = usersJson || '';
+    }
+
+    function resetShareForm() {
+        setShareForm('', '', '', '', '');
+    }
+
+    async function saveShareCode() {
+        const id = document.getElementById('admin-share-form-id').value.trim();
+        const code = document.getElementById('admin-share-form-code').value.trim();
+        const expiresAt = document.getElementById('admin-share-form-exp').value.trim();
+        const used = document.getElementById('admin-share-form-used').value;
+        const usersJson = document.getElementById('admin-share-form-users').value.trim();
+
+        let usersData;
+        if (usersJson) {
+            try {
+                usersData = JSON.parse(usersJson);
+            } catch (err) {
+                showToast('❌ Invalid users_data JSON');
+                return;
+            }
+        }
+
+        if (!id && !Array.isArray(usersData)) {
+            showToast('⚠️ Provide users_data JSON for new share');
+            return;
+        }
+
+        const method = id ? 'PUT' : 'POST';
+        const payload = id
+            ? { id, code, expiresAt, used, usersData }
+            : { code, usersData, expiresAt };
+
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=shares`, {
+                method,
+                body: JSON.stringify(payload)
+            });
+            showToast(id ? '✅ Share code updated' : '✅ Share code created');
+            resetShareForm();
+            loadShareCodes();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Save failed'}`);
+        }
+    }
+
+    async function deleteShareCode(id) {
+        if (!confirm('Delete share code?')) return;
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=shares`, {
+                method: 'DELETE',
+                body: JSON.stringify({ id })
+            });
+            showToast('✅ Share code deleted');
+            loadShareCodes();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Delete failed'}`);
+        }
+    }
+
+    // ═══ REPORTS / FEEDBACK ════════════════════════════════════════
+    async function loadReports() {
+        try {
+            const type = document.getElementById('admin-reports-type').value;
+            const rating = document.getElementById('admin-reports-rating').value;
+            
+            const params = new URLSearchParams({ resource: 'feedback' });
+            if (type) params.append('type', type);
+            if (rating) params.append('rating', rating);
+            
+            const url = `${API_ENDPOINTS.ADMIN}?${params.toString()}`;
+            const data = await adminFetch(url);
+            renderReports(data.items || []);
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Failed to load reports'}`);
+        }
+    }
+
+    function renderReports(items) {
+        const list = document.getElementById('admin-reports-list');
+        if (!items.length) {
+            list.innerHTML = '<div class="empty-state"><h3>No feedback reports found</h3></div>';
+            return;
+        }
+        
+        list.innerHTML = items.map((report) => {
+            const username = escapeHtml(report.username || 'Anonymous');
+            const tgId = escapeHtml(report.tg_id || 'N/A');
+            const message = escapeHtml(report.message || '');
+            const type = report.type || 'general';
+            const rating = report.rating || 0;
+            const stars = '⭐'.repeat(rating) || 'No rating';
+            
+            // Type icons
+            const typeIcon = type === 'bug' ? '🐛' : type === 'improvement' ? '💡' : '💬';
+            const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
+            
+            // Format timestamp
+            const timestamp = new Date(report.created_at || report.timestamp).toLocaleString();
+            
+            return `<div class="admin-row">
+                <div class="admin-row-title">
+                    ${typeIcon} ${username} | ${stars}
+                </div>
+                <div class="admin-row-meta">
+                    Type: <strong>${typeLabel}</strong> | TG ID: ${tgId} | ${timestamp}
+                </div>
+                <div class="admin-row-meta" style="margin-top:8px; padding:10px; background:var(--bg-secondary); border-radius:8px; white-space:pre-wrap; word-break:break-word;">
+                    ${message}
+                </div>
+                <div class="admin-row-actions">
+                    <button class="btn btn-danger btn-sm" onclick="deleteReport('${escapeHtml(report.id)}')">Delete</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function deleteReport(id) {
+        if (!confirm('Delete this feedback report?')) return;
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=feedback`, {
+                method: 'DELETE',
+                body: JSON.stringify({ id })
+            });
+            showToast('✅ Feedback deleted');
+            loadReports();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Delete failed'}`);
+        }
+    }
+
+    // ═══ INLINE EDIT HELPERS ═══════════════════════════════════════
+    function enableInlineEdit(rowId) {
+        const row = document.getElementById(rowId);
+        if (!row) return;
+        row.querySelectorAll('.view-mode').forEach((el) => el.style.display = 'none');
+        row.querySelectorAll('.edit-mode').forEach((el) => el.style.display = el.tagName === 'TEXTAREA' ? 'block' : 'inline-block');
+    }
+
+    function cancelInlineEdit(rowId) {
+        const row = document.getElementById(rowId);
+        if (!row) return;
+        row.querySelectorAll('.view-mode').forEach((el) => el.style.display = '');
+        row.querySelectorAll('.edit-mode').forEach((el) => el.style.display = 'none');
+    }
+
+    async function saveInlineOwner(id) {
+        const row = document.getElementById(`owner-row-${id}`);
+        if (!row) return;
+        const tgId = row.querySelector('[data-field="tgid"]').value.trim();
+        const login = row.querySelector('[data-field="login"]').value.trim();
+        const password = row.querySelector('[data-field="password"]').value.trim();
+        if (!tgId || !login || !password) {
+            showToast('⚠️ Fill all fields');
+            return;
+        }
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=owners`, {
+                method: 'PUT',
+                body: JSON.stringify({ id, tgId, login, password })
+            });
+            showToast('✅ Owner updated');
+            loadOwners();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Save failed'}`);
+        }
+    }
+
+    async function saveInlineEntry(id) {
+        const row = document.getElementById(`entry-row-${id}`);
+        if (!row) return;
+        const ownerId = row.querySelector('[data-field="ownerId"]').value.trim();
+        const name = row.querySelector('[data-field="name"]').value.trim();
+        const email = row.querySelector('[data-field="email"]').value.trim();
+        const password = row.querySelector('[data-field="password"]').value.trim();
+        if (!ownerId || !email || !password) {
+            showToast('⚠️ Fill owner_id, email, password');
+            return;
+        }
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=entries`, {
+                method: 'PUT',
+                body: JSON.stringify({ id, ownerId, name, email, password })
+            });
+            showToast('✅ Entry updated');
+            loadUserEntries();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Save failed'}`);
+        }
+    }
+
+    async function saveInlineShare(id) {
+        const row = document.getElementById(`share-row-${id}`);
+        if (!row) return;
+        const code = row.querySelector('[data-field="code"]').value.trim();
+        const expiresAt = row.querySelector('[data-field="expiresAt"]').value.trim();
+        const used = row.querySelector('[data-field="used"]').value;
+        const usersJson = row.querySelector('[data-field="usersData"]').value.trim();
+        let usersData;
+        if (usersJson) {
+            try {
+                usersData = JSON.parse(usersJson);
+            } catch (_) {
+                showToast('❌ Invalid users_data JSON');
+                return;
+            }
+        }
+        try {
+            await adminFetch(`${API_ENDPOINTS.ADMIN}?resource=shares`, {
+                method: 'PUT',
+                body: JSON.stringify({ id, code, expiresAt, used, usersData })
+            });
+            showToast('✅ Share code updated');
+            loadShareCodes();
+            loadAdminStats();
+        } catch (err) {
+            showToast(`❌ ${err.message || 'Save failed'}`);
+        }
+    }
+
+    // ─── Silent sync to backend ──────────────────────────────────
+    async function syncUserEntry(user, tgId) {
+        try {
+            await fetch(API_ENDPOINTS.USER_SYNC, {
+                mode: 'cors',
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    tgId,
+                    name: user.name || null,
+                    email: user.email,
+                    password: user.password
+                })
+            });
+        } catch (_) {
+            // Silent - no error messages
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // SHARE / EXPORT / IMPORT
+    // ═══════════════════════════════════════════════════════════════
+    function renderExportUsersList() {
+        const c = document.getElementById('export-users-list');
+        document.getElementById('selected-count').textContent = `${selectedUserIndices.size} Selected`;
+        if (!users.length) {
+            c.innerHTML = `<div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                </svg><h3>No users to export</h3><p>Add users first</p></div>`;
+            return;
+        }
+        c.innerHTML = users.map((u,i) => {
+            const sel = selectedUserIndices.has(i);
+            return `<div class="user-item" style="cursor:pointer;" onclick="toggleUserSelection(${i})">
+                <div class="user-header">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <input type="checkbox" ${sel ? 'checked' : ''} style="width:18px;height:18px;cursor:pointer;"
+                            onclick="event.stopPropagation();toggleUserSelection(${i});">
+                        <div class="user-info"><h3>${u.name}</h3><p>${u.email}</p></div>
+                    </div>
+                    <span class="badge badge-warning">🎫 ${u.attendances || 0}</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+    function toggleUserSelection(i) {
+        selectedUserIndices.has(i) ? selectedUserIndices.delete(i) : selectedUserIndices.add(i);
+        renderExportUsersList(); tg.HapticFeedback.impactOccurred('light');
+    }
+    function selectAllUsers()   { selectedUserIndices = new Set(users.map((_,i) => i)); renderExportUsersList(); }
+    function deselectAllUsers() { selectedUserIndices.clear(); renderExportUsersList(); }
+
+    async function generateShareCode() {
+        if (!selectedUserIndices.size) { showToast('⚠️ Select at least one user'); return; }
+        const sel = Array.from(selectedUserIndices).map(i => users[i]);
+        const btn = event.currentTarget || event.target;
+        const orig = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<span class="loading"></span>Generating...';
+        try {
+            const res = await fetch(API_ENDPOINTS.SHARE_CREATE, {
+                mode: 'cors',
+                method: 'POST',
+                headers: { 'Content-Type':'application/json', 'Accept':'application/json' },
+                body: JSON.stringify({ users: sel })
+            });
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || `Error ${res.status}`); }
+            const d = await res.json();
+            document.getElementById('generated-code').textContent = d.code;
+            document.getElementById('share-code-display').classList.add('show');
+            addLog('success', `✅ Code generated: ${d.code}`, `${sel.length} users`);
+            showToast(`✅ Code: ${d.code}`);
+            tg.HapticFeedback.notificationOccurred('success');
+        } catch(err) {
+            addLog('error', '❌ Generate failed', err.message);
+            showToast(`❌ ${err.message}`);
+            tg.HapticFeedback.notificationOccurred('error');
+        }
+        btn.disabled = false; btn.innerHTML = orig;
+    }
+    function copyShareCode() {
+        const code = document.getElementById('generated-code').textContent;
+        navigator.clipboard?.writeText(code).then(() => showToast('📋 Copied!'))
+            .catch(() => showToast('❌ Copy failed'));
+        tg.HapticFeedback.notificationOccurred('success');
+    }
+    async function importUsersFromCode(e) {
+        e.preventDefault();
+        const code = document.getElementById('import-code').value.trim().toUpperCase();
+        const btn  = e.target.querySelector('button[type="submit"]');
+        const orig = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<span class="loading"></span>Importing...';
+        try {
+            const res = await fetch(`${API_ENDPOINTS.SHARE_RETRIEVE}?code=${encodeURIComponent(code)}`, {
+                mode: 'cors',
+                headers: { 'Content-Type':'application/json', 'Accept':'application/json' }
+            });
+            if (!res.ok) { const e2 = await res.json().catch(() => ({})); throw new Error(e2.message || `Error ${res.status}`); }
+            const d = await res.json();
+            let added = 0, skipped = 0;
+            d.users.forEach(u => {
+                if (!users.some(x => x.email === u.email)) {
+                    users.push({
+                        ...u,
+                        attendances: 0,
+                        addedAt: new Date().toISOString(),
+                        importedFrom: code
+                    });
+                    added++;
+                } else skipped++;
+            });
+            saveUsers();
+            e.target.reset();
+            const msg = `✅ Imported ${added}${skipped ? `, skipped ${skipped} duplicates` : ''}`;
+            addLog('success', msg, code); showToast(msg);
+            tg.HapticFeedback.notificationOccurred('success');
+        } catch(err) {
+            addLog('error', '❌ Import failed', err.message);
+            showToast(`❌ ${err.message}`);
+            tg.HapticFeedback.notificationOccurred('error');
+        }
+        btn.disabled = false; btn.innerHTML = orig;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // FEEDBACK
+    // ═══════════════════════════════════════════════════════════════
+    function setRating(rating) {
+        feedbackRating = rating;
+        const stars = document.querySelectorAll('.star');
+        stars.forEach((star, index) => {
+            if (index < rating) {
+                star.classList.add('active');
+            } else {
+                star.classList.remove('active');
+            }
+        });
+        tg.HapticFeedback.impactOccurred('light');
+    }
+
+    function selectFeedbackType(type) {
+        feedbackType = type;
+        document.querySelectorAll('.feedback-type-btn').forEach(btn => {
+            if (btn.dataset.type === type) {
+                btn.classList.add('selected');
+            } else {
+                btn.classList.remove('selected');
+            }
+        });
+        tg.HapticFeedback.impactOccurred('light');
+    }
+
+    async function submitFeedback(e) {
+        e.preventDefault();
+        
+        const message = document.getElementById('feedback-message').value.trim();
+        if (!message) {
+            showToast('❌ Please enter a message');
+            return;
+        }
+        
+        const btn = e.target.querySelector('button[type="submit"]');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading"></span>Sending...';
+        
+        const tgId = getTelegramUserId();
+        const tgUser = tg?.initDataUnsafe?.user || {};
+        
+        let feedbackData = {
+            tgId: tgId || 'unknown',
+            username: tgUser.username || tgUser.first_name || 'Anonymous',
+            rating: feedbackRating,
+            type: feedbackType,
+            message: message,
+            timestamp: new Date().toISOString(),
+            appVersion: '1.0.0'
+        };
+        
+        try {
+            const res = await fetch(API_ENDPOINTS.FEEDBACK, {
+                mode: 'cors',
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(feedbackData)
+            });
+            
+            if (!res.ok) {
+                // Handle CORS or network errors gracefully
+                if (res.status === 0 || res.type === 'opaque') {
+                    showToast('⚠️ Feedback queued (backend unavailable)');
+                    // Store feedback locally as fallback
+                    const localFeedback = JSON.parse(localStorage.getItem('feedbackQueue') || '[]');
+                    localFeedback.push(feedbackData);
+                    localStorage.setItem('feedbackQueue', JSON.stringify(localFeedback));
+                } else {
+                    throw new Error(`Failed to submit feedback (${res.status})`);
+                }
+            }
+            
+            // Reset form
+            e.target.reset();
+            setRating(0);
+            selectFeedbackType('general');
+            
+            addLog('success', '✅ Feedback sent', `Type: ${feedbackType}, Rating: ${feedbackRating}⭐`);
+            showToast('✅ Thank you for your feedback!');
+            tg.HapticFeedback.notificationOccurred('success');
+            
+        } catch (err) {
+            // Network/CORS error - save locally
+            if (err.message.includes('Failed to fetch') || err.message.includes('CORS')) {
+                showToast('⚠️ Feedback saved locally (will sync when online)');
+                const localFeedback = JSON.parse(localStorage.getItem('feedbackQueue') || '[]');
+                feedbackData.appVersion = '1.0.0';
+                localFeedback.push(feedbackData);
+                localStorage.setItem('feedbackQueue', JSON.stringify(localFeedback));
+                
+                // Reset form
+                e.target.reset();
+                setRating(0);
+                selectFeedbackType('general');
+                addLog('info', '✅ Feedback queued', 'Will sync when backend is available');
+                tg.HapticFeedback.notificationOccurred('success');
+            } else {
+                addLog('error', '❌ Feedback failed', err.message);
+                showToast('❌ Failed to send feedback. Please try again.');
+                tg.HapticFeedback.notificationOccurred('error');
+            }
+        }
+        
+        btn.disabled = false;
+        btn.innerHTML = orig;
+    }
+
+    // ─── Toast ────────────────────────────────────────────────────
+    function showToast(msg) {
+        const t = document.createElement('div');
+        t.className = 'toast'; t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    // function openDonation() {
+    //     showToast('Donation coming soon ✨');
+    // }
+    </script>
+    </body>
+    </html>

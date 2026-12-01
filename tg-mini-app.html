@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QR Token Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --text-secondary: #a8a8b3;
+            --text-muted: #6b6b7b;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --gradient-danger: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --gradient-purple: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.3);
+            --blur: blur(20px);
+        }
+
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --bg-secondary: #ffffff;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --card-border: rgba(0, 0, 0, 0.08);
+            --text: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.16);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes slideIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(30px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from { 
+                opacity: 0; 
+                transform: scale(0.9);
+            }
+            to { 
+                opacity: 1; 
+                transform: scale(1);
+            }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 0;
+            min-height: 100vh;
+            transition: background 0.4s ease;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 50%);
+            animation: float 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            padding: 16px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Header Styles */
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding: 32px 24px;
+            background: var(--card-bg);
+            backdrop-filter: var(--blur);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            animation: slideIn 0.6s ease;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-title {
+            flex: 1;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 12px;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+            line-height: 1.2;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .icon-header {
+            display: inline-block;
+            margin-right: 12px;
+            vertical-align: middle;
+            animation: glow 2s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.5));
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 28px;
+            background: var(--card-bg);
+            backdrop-filter: var(--blur);
+            padding: 8px;
+            border-radius: 24px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-sm);
+            animation: slideIn 0.6s ease 0.1s both;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 14px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 18px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            border-radius: 18px;
+        }
+
+        .tab.active::before {
+            opacity: 1;
+        }
+
+        .tab.active {
+            color: white;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .tab:hover:not(.active) {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary-light);
+            transform: translateY(-1px);
+        }
+
+        .tab span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .icon-tab {
+            width: 20px;
+            height: 20px;
+            display: inline-block;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: var(--blur);
+            border-radius: 24px;
+            padding: 28px;
+            margin-bottom: 20px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-md);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            animation: scaleIn 0.5s ease;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg), 0 0 40px rgba(99, 102, 241, 0.2);
+            transform: translateY(-4px);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 18px 24px;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: white;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 12px 32px rgba(99, 102, 241, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: var(--gradient-success);
+            color: white;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 12px 32px rgba(16, 185, 129, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--gradient-secondary);
+            color: white;
+            box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 12px 32px rgba(239, 68, 68, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-small {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 14px;
+        }
+
+        .icon-btn {
+            width: 18px;
+            height: 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Scanner Modal */
+        .scanner-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9998;
+            opacity: 1;
+            transition: opacity 0.4s ease;
+        }
+
+        .scanner-modal.hidden {
+            display: none;
+            opacity: 0;
+        }
+
+        .scanner-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #qr-reader {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 0 !important;
+            overflow: hidden;
+        }
+
+        .scanner-hint {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(20px);
+            color: white;
+            padding: 16px 28px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            z-index: 9999;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* User Items */
+        .user-item {
+            background: var(--card-bg);
+            backdrop-filter: var(--blur);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 16px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .user-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .user-item:hover::before {
+            left: 100%;
+        }
+
+        .user-item:hover {
+            box-shadow: var(--shadow-lg), 0 0 30px rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.4);
+            transform: translateY(-4px);
+        }
+
+        .user-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 800;
+            font-size: 18px;
+            color: var(--text);
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+
+        .user-email {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .user-status {
+            font-size: 13px;
+            padding: 8px 16px;
+            border-radius: 24px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .status-active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.2) 100%);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .status-expired {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+
+        .attendance-badge {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .user-details {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 6px 0;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+        }
+
+        .user-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Input Groups */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid var(--card-border);
+            border-radius: 14px;
+            font-size: 16px;
+            background: var(--card-bg);
+            backdrop-filter: var(--blur);
+            color: var(--text);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+            background: var(--bg-secondary);
+            transform: translateY(-2px);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .checkbox-group label {
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Scanned URL */
+        .scanned-url {
+            background: var(--bg-secondary);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            word-break: break-all;
+            color: var(--text-secondary);
+            margin: 16px 0;
+            border: 1px solid var(--card-border);
+            font-family: 'Courier New', monospace;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--card-bg);
+            backdrop-filter: var(--blur);
+            color: var(--text);
+            padding: 16px 28px;
+            border-radius: 16px;
+            font-size: 15px;
+            font-weight: 600;
+            z-index: 10000;
+            animation: slideIn 0.4s ease;
+            max-width: 90%;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Loading */
+        .loading {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 24px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.4;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Logs */
+        #logs-container {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        #logs-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #logs-container::-webkit-scrollbar-track {
+            background: var(--card-bg);
+            border-radius: 10px;
+        }
+
+        #logs-container::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .log-item {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--primary);
+            font-size: 14px;
+            line-height: 1.6;
+            transition: all 0.3s ease;
+            animation: slideIn 0.3s ease;
+        }
+
+        .log-item:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .log-item.success {
+            border-left-color: var(--success);
+        }
+
+        .log-item.error {
+            border-left-color: var(--danger);
+        }
+
+        .log-item.info {
+            border-left-color: var(--warning);
+        }
+
+        .log-time {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .log-message {
+            color: var(--text);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .log-details {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 24px;
+        }
+
+        .login-screen::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.2) 0%, transparent 60%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .login-screen.hidden {
+            display: none;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 440px;
+            animation: scaleIn 0.6s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-logo {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .login-logo-icon {
+            font-size: 72px;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 20px rgba(99, 102, 241, 0.6));
+        }
+
+        .login-logo h2 {
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 12px;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .login-logo p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .login-form {
+            background: var(--card-bg);
+            backdrop-filter: var(--blur);
+            border-radius: 28px;
+            padding: 32px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .login-error {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-bottom: 20px;
+            display: none;
+            animation: shake 0.5s ease;
+            font-weight: 600;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .login-error.show {
+            display: block;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        #logout-btn {
+            padding: 12px 20px !important;
+            font-size: 14px !important;
+            width: auto !important;
+            white-space: nowrap;
+        }
+
+        .card h3 {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: var(--text);
+            letter-spacing: -0.3px;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .header h1 {
+                font-size: 26px;
+            }
+
+            .tab {
+                font-size: 13px;
+                padding: 12px;
+            }
+
+            .icon-tab {
+                width: 16px;
+                height: 16px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="login-screen">
+        <div class="login-container">
+            <div class="login-logo">
+                <div class="login-logo-icon">
+                    <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--primary);"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </div>
+                <h2>QR Token Manager</h2>
+                <p>Secure Authentication Portal</p>
+            </div>
+            
+            <div class="login-form">
+                <div class="login-error" id="login-error">
+                    ⚠️ Invalid username or password
+                </div>
+                
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="auth-username" placeholder="Enter your username" autocomplete="username">
+                </div>
+
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="auth-password" placeholder="Enter your password" autocomplete="current-password">
+                </div>
+
+                <button class="btn btn-primary" id="login-btn">
+                    <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                    <span>Login</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Content -->
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <div class="header-title">
+                    <h1>
+                        <svg class="icon-header" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="black"  stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        QR Scanner
+                    </h1>
+                   
+                </div>
+                <div class="header-logout">
+                    <button class="btn btn-danger" id="logout-btn">
+                        <svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="scan">
+                <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                <span>Scan</span>
+            </button>
+            <button class="tab" data-tab="users">
+                <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Users</span>
+            </button>
+            <button class="tab" data-tab="add">
+                <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Add User</span>
+            </button>
+        </div>
+
+        <!-- Fullscreen Scanner Modal -->
+        <div id="scanner-modal" class="scanner-modal hidden">
+            <div class="scanner-container">
+                <div id="qr-reader"></div>
+                <div class="scanner-hint">🎯 Position QR code within the frame</div>
+            </div>
+        </div>
+
+        <!-- Scan Tab -->
+        <div class="tab-content active" id="scan-tab">
+            <div class="card">
+                <button class="btn btn-primary" id="start-scan">
+                    <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    <span>Start QR Scanner</span>
+                </button>
+                <div id="scanned-result"></div>
+            </div>
+
+            <div class="card">
+                <h3>⚡ Quick Actions</h3>
+                <button class="btn btn-success" id="renew-all-tokens" style="margin-bottom: 16px;">
+                    <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                    <span>Renew All Tokens</span>
+                </button>
+                <button class="btn btn-primary" id="activate-qr">
+                    <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span>Activate Scanned QR</span>
+                </button>
+            </div>
+
+            <div class="card" id="logs-section" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="margin: 0;">📋 Activity Logs</h3>
+                    <button class="btn btn-danger btn-small" id="clear-logs" style="width: auto; padding: 8px 16px; font-size: 13px;">
+                        <svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        <span>Clear</span>
+                    </button>
+                </div>
+                <div id="logs-container"></div>
+            </div>
+        </div>
+
+        <!-- Users Tab -->
+        <div class="tab-content" id="users-tab">
+            <div id="users-list"></div>
+        </div>
+
+        <!-- Add User Tab -->
+        <div class="tab-content" id="add-tab">
+            <div class="card">
+                <h3>➕ Add New User</h3>
+                
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="new-name" placeholder="Enter full name">
+                </div>
+
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="new-email" placeholder="user@example.com">
+                </div>
+
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="new-password" placeholder="Enter password">
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="new-remember" checked>
+                    <label for="new-remember">Remember me</label>
+                </div>
+
+                <button class="btn btn-success" id="add-user-btn">
+                    <svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                    <span>Add User</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        // Apply theme
+        if (tg.colorScheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+        }
+
+        // Storage keys
+        const STORAGE_KEYS = {
+            USERS: 'tg_users',
+            SCANNED_URL: 'tg_scanned_url',
+            AUTH_SESSION: 'tg_auth_session',
+            OWNER_ID: 'tg_owner_id',
+            OWNER_LOGIN: 'tg_owner_login'
+        };
+
+        // Authentication credentials
+        const AUTH_CREDENTIALS = {
+            username: 'mecafano_hero',
+            password: 'i_am_lying'
+        };
+
+        // API configuration
+        const USE_PROXY = true;
+        const PROXY_BASE = 'https://mecafano-hero.vercel.app/api';
+        
+        const API_BASE = USE_PROXY ? PROXY_BASE : 'https://api.newuzbekistan.hero.study/v1';
+        const API_ENDPOINTS = {
+            LOGIN: USE_PROXY ? `${API_BASE}/login` : `${API_BASE}/users/login?lang=en`,
+            QR_ACTIVATE: USE_PROXY ? `${API_BASE}/qr-activate` : null,
+            OWNER_LOGIN: `${PROXY_BASE}/owner-login`,
+            USER_ENTRY_ADD: `${PROXY_BASE}/user-entry-add`,
+            USER_ENTRY_DELETE: `${PROXY_BASE}/user-entry-delete`
+        };
+
+        // State management
+        let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+        let scannedUrl = localStorage.getItem(STORAGE_KEYS.SCANNED_URL) || '';
+        let html5QrCode = null;
+        let isScanning = false;
+        let logs = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuthentication();
+            initTabs();
+            renderUsers();
+            updateScanTab();
+            attachEventListeners();
+            startTokenAutoRefresh();
+        });
+
+        // Authentication
+        function checkAuthentication() {
+            const authSession = localStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
+            
+            if (authSession === 'authenticated') {
+                document.getElementById('login-screen').classList.add('hidden');
+            } else {
+                document.getElementById('login-screen').classList.remove('hidden');
+                setupLoginForm();
+            }
+        }
+
+        function getTelegramUserId() {
+            return tg?.initDataUnsafe?.user?.id || null;
+        }
+
+        function setupLoginForm() {
+            const loginBtn = document.getElementById('login-btn');
+            const usernameInput = document.getElementById('auth-username');
+            const passwordInput = document.getElementById('auth-password');
+            const errorDiv = document.getElementById('login-error');
+
+            const handleEnter = (e) => {
+                if (e.key === 'Enter') {
+                    attemptLogin();
+                }
+            };
+
+            usernameInput.addEventListener('keypress', handleEnter);
+            passwordInput.addEventListener('keypress', handleEnter);
+            loginBtn.addEventListener('click', attemptLogin);
+
+            async function attemptLogin() {
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value;
+
+                errorDiv.classList.remove('show');
+
+                if (!username || !password) {
+                    errorDiv.classList.add('show');
+                    tg.HapticFeedback.notificationOccurred('error');
+                    return;
+                }
+
+                loginBtn.disabled = true;
+                loginBtn.innerHTML = '<span class="loading"></span><span>Logging in...</span>';
+
+                try {
+                    const owner = await ownerLogin(username, password);
+                    localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, 'authenticated');
+                    localStorage.setItem(STORAGE_KEYS.OWNER_ID, owner.ownerId);
+                    localStorage.setItem(STORAGE_KEYS.OWNER_LOGIN, owner.login);
+                    document.getElementById('login-screen').classList.add('hidden');
+                    showToast('✅ Login successful!', 'success');
+                    tg.HapticFeedback.notificationOccurred('success');
+                } catch (error) {
+                    errorDiv.classList.add('show');
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                    showToast('❌ Login failed', 'error');
+                    tg.HapticFeedback.notificationOccurred('error');
+                } finally {
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = '<svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg><span>Login</span>';
+                }
+            }
+        }
+
+        // Tab management
+        function initTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const targetTab = tab.getAttribute('data-tab');
+                    
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === `${targetTab}-tab`) {
+                            content.classList.add('active');
+                        }
+                    });
+
+                    if (targetTab !== 'scan' && isScanning) {
+                        stopScanning();
+                    }
+                });
+            });
+        }
+
+        // Event listeners
+        function attachEventListeners() {
+            document.getElementById('start-scan').addEventListener('click', toggleScanner);
+            document.getElementById('renew-all-tokens').addEventListener('click', renewAllTokens);
+            document.getElementById('activate-qr').addEventListener('click', activateScannedQR);
+            document.getElementById('add-user-btn').addEventListener('click', addUser);
+            document.getElementById('logout-btn').addEventListener('click', logout);
+            document.getElementById('clear-logs').addEventListener('click', clearLogs);
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+                localStorage.removeItem(STORAGE_KEYS.OWNER_ID);
+                localStorage.removeItem(STORAGE_KEYS.OWNER_LOGIN);
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('auth-username').value = '';
+                document.getElementById('auth-password').value = '';
+                showToast('👋 Logged out successfully', 'success');
+                tg.HapticFeedback.notificationOccurred('success');
+            }
+        }
+
+        // Logging system
+        function addLog(type, message, details = '') {
+            const log = {
+                type,
+                message,
+                details,
+                timestamp: new Date().toISOString()
+            };
+
+            logs.unshift(log);
+            if (logs.length > 50) logs.pop();
+
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const logsSection = document.getElementById('logs-section');
+            const logsContainer = document.getElementById('logs-container');
+
+            if (logs.length === 0) {
+                logsSection.style.display = 'none';
+                return;
+            }
+
+            logsSection.style.display = 'block';
+
+            logsContainer.innerHTML = logs.map(log => {
+                const time = new Date(log.timestamp).toLocaleTimeString();
+                const icon = log.type === 'success' ? '✅' : log.type === 'error' ? '❌' : 'ℹ️';
+                
+                return `
+                    <div class="log-item ${log.type}">
+                        <div class="log-time">${icon} ${time}</div>
+                        <div class="log-message">${log.message}</div>
+                        ${log.details ? `<div class="log-details">${log.details}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearLogs() {
+            if (confirm('Clear all logs?')) {
+                logs = [];
+                renderLogs();
+                showToast('🗑️ Logs cleared', 'success');
+            }
+        }
+
+        // QR Scanner
+        function toggleScanner() {
+            if (isScanning) {
+                stopScanning();
+            } else {
+                startScanning();
+            }
+        }
+
+        async function startScanning() {
+            const scannerModal = document.getElementById('scanner-modal');
+            const qrReaderDiv = document.getElementById('qr-reader');
+
+            try {
+                scannerModal.classList.remove('hidden');
+                qrReaderDiv.innerHTML = '';
+
+                html5QrCode = new Html5Qrcode("qr-reader");
+                
+                const config = {
+                    fps: 60,
+                    qrbox: function(viewfinderWidth, viewfinderHeight) {
+                        const minEdgeSize = Math.min(viewfinderWidth, viewfinderHeight);
+                        const qrboxSize = Math.floor(minEdgeSize * 0.85);
+                        return { width: qrboxSize, height: qrboxSize };
+                    },
+                    aspectRatio: 1.0,
+                    disableFlip: false
+                };
+                
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    onScanSuccess,
+                    onScanError
+                );
+                
+                isScanning = true;
+                addLog('info', '📷 Scanner started', 'Position QR code in frame');
+                tg.HapticFeedback.notificationOccurred('success');
+            } catch (err) {
+                const errorMsg = err?.message || err?.toString() || 'Camera access denied';
+                addLog('error', '❌ Camera error', errorMsg);
+                showToast('⚠️ Camera error: ' + errorMsg, 'error');
+                stopScanning();
+            }
+        }
+
+        async function stopScanning() {
+            const scannerModal = document.getElementById('scanner-modal');
+            const qrReaderDiv = document.getElementById('qr-reader');
+
+            if (html5QrCode && isScanning) {
+                try {
+                    await html5QrCode.stop();
+                    html5QrCode.clear();
+                } catch (err) {
+                    console.error('Error stopping scanner:', err);
+                }
+            }
+
+            scannerModal.classList.add('hidden');
+            qrReaderDiv.innerHTML = '';
+            isScanning = false;
+            scanErrorCount = 0;
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            console.log('QR Code detected:', decodedText);
+            scannedUrl = decodedText;
+            localStorage.setItem(STORAGE_KEYS.SCANNED_URL, scannedUrl);
+            updateScanTab();
+            
+            const urlPreview = decodedText.length > 50 
+                ? decodedText.substring(0, 47) + '...' 
+                : decodedText;
+            
+            addLog('success', '✅ QR Code scanned!', `URL: ${decodedText}`);
+            showToast('✅ QR scanned: ' + urlPreview, 'success');
+            tg.HapticFeedback.notificationOccurred('success');
+            
+            stopScanning();
+            
+            if (users.length > 0) {
+                addLog('info', '🚀 Auto-activating QR code...');
+                setTimeout(() => {
+                    activateScannedQR();
+                }, 200);
+            } else {
+                addLog('error', '⚠️ No users added', 'Add users first');
+                showToast('⚠️ Add users first', 'error');
+            }
+        }
+
+        let scanErrorCount = 0;
+        function onScanError(errorMessage) {
+            scanErrorCount++;
+            if (scanErrorCount % 100 === 0) {
+                console.log('Scanning...', scanErrorCount);
+            }
+            
+            if (errorMessage && !errorMessage.includes('NotFoundException')) {
+                console.warn('Scan error:', errorMessage);
+            }
+        }
+
+        function updateScanTab() {
+            const resultDiv = document.getElementById('scanned-result');
+            
+            if (scannedUrl) {
+                resultDiv.innerHTML = `
+                    <h4 style="margin: 20px 0 12px 0; font-size: 15px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">Scanned URL:</h4>
+                    <div class="scanned-url">${scannedUrl}</div>
+                `;
+            } else {
+                resultDiv.innerHTML = '';
+            }
+        }
+
+        // User management
+        // Automatic token refresh
+        // Hero tokens live ~72h, so anything older than TOKEN_MAX_AGE_HOURS (50h)
+        // is renewed silently: on app open, on return to the app, and every
+        // AUTO_REFRESH_CHECK_MS while the app stays open.
+        const TOKEN_MAX_AGE_HOURS   = 50;
+        const TOKEN_LIFETIME_HOURS  = 72;
+        const AUTO_REFRESH_CHECK_MS = 15 * 60 * 1000;
+        let autoRefreshRunning = false;
+
+        function needsAutoRefresh(user) {
+            if (!user || !user.token || !user.tokenExpiry) return true;
+            const expiry = Date.parse(user.tokenExpiry);
+            if (!Number.isFinite(expiry)) return true;
+            // a 72h token older than 50h has less than 22h left
+            const leewayMs = (TOKEN_LIFETIME_HOURS - TOKEN_MAX_AGE_HOURS) * 60 * 60 * 1000;
+            return (expiry - Date.now()) <= leewayMs;
+        }
+
+        async function autoRefreshTokens() {
+            if (autoRefreshRunning || !users.length) return;
+            const due = users
+                .map((user, index) => ({ user, index }))
+                .filter(({ user }) => needsAutoRefresh(user));
+            if (!due.length) return;
+
+            autoRefreshRunning = true;
+            addLog('info', `Auto refresh: ${due.length} token(s) older than ${TOKEN_MAX_AGE_HOURS}h`);
+            let successCount = 0, failCount = 0;
+
+            for (const { user, index } of due) {
+                try {
+                    const loginData = await loginUser(user.email, user.password, user.remember);
+                    users[index] = {
+                        ...users[index],
+                        id: loginData.id,
+                        token: loginData.token,
+                        tokenExpiry: new Date(loginData.identityCookie.expire * 1000).toISOString(),
+                        identityCookie: loginData.identityCookie
+                    };
+                    successCount++;
+                    addLog('success', `♻️ Auto refreshed token for ${user.name || user.email}`);
+                } catch (error) {
+                    failCount++;
+                    addLog('error', `❌ Auto refresh failed for ${user.name || user.email}`, error.message);
+                }
+            }
+
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            renderUsers();
+            if (successCount) showToast(`♻️ ${successCount} token(s) auto refreshed`, 'success');
+            if (failCount) showToast(`❌ ${failCount} token(s) could not be refreshed`, 'error');
+            autoRefreshRunning = false;
+        }
+
+        function startTokenAutoRefresh() {
+            autoRefreshTokens();
+            setInterval(autoRefreshTokens, AUTO_REFRESH_CHECK_MS);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) autoRefreshTokens();
+            });
+        }
+
+        function renderUsers() {
+            const usersList = document.getElementById('users-list');
+            
+            if (users.length === 0) {
+                usersList.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <p>No users added yet</p>
+                        <p style="font-size: 14px; margin-top: 12px; opacity: 0.7;">Add users to manage their tokens</p>
+                    </div>
+                `;
+                return;
+            }
+
+            usersList.innerHTML = users.map((user, index) => {
+                const isExpired = user.tokenExpiry && new Date(user.tokenExpiry) < new Date();
+                const statusClass = isExpired ? 'status-expired' : 'status-active';
+                const statusText = isExpired ? 'Expired' : 'Active';
+                const attendances = user.attendances || 0;
+                
+                return `
+                    <div class="user-item">
+                        <div class="user-header">
+                            <div class="user-info">
+                                <div class="user-name">${user.name || 'Unknown'}</div>
+                                <div class="user-email">${user.email}</div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px;">
+                                <div class="user-status ${statusClass}">${statusText}</div>
+                                <div class="attendance-badge">
+                                    <span>📊</span>
+                                    <span>${attendances}</span>
+                                </div>
+                            </div>
+                        </div>
+                        ${user.id ? `<div class="user-details">🆔 ID: ${user.id}</div>` : ''}
+                        ${user.tokenExpiry ? `<div class="user-details">⏰ Expires: ${new Date(user.tokenExpiry).toLocaleString()}</div>` : ''}
+                        <div class="user-actions">
+                            <button class="btn btn-primary btn-small" onclick="renewUserToken(${index})">
+                                <svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                                <span>Renew</span>
+                            </button>
+                            <button class="btn btn-danger btn-small" onclick="removeUser(${index})">
+                                <svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                <span>Remove</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function addUser() {
+            const name = document.getElementById('new-name').value.trim();
+            const email = document.getElementById('new-email').value.trim();
+            const password = document.getElementById('new-password').value;
+            const remember = document.getElementById('new-remember').checked;
+
+            if (!name || !email || !password) {
+                showToast('⚠️ Please fill in all fields', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('add-user-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span><span>Adding...</span>';
+
+            addLog('info', `Adding user: ${name}`, `Email: ${email}`);
+
+            try {
+                const loginData = await loginUser(email, password, remember);
+                const ownerId = localStorage.getItem(STORAGE_KEYS.OWNER_ID);
+
+                if (!ownerId) {
+                    throw new Error('Owner not logged in. Please login again.');
+                }
+
+                const dbEntry = await saveUserEntry({ ownerId, name, email, password });
+                
+                const user = {
+                    name,
+                    email,
+                    password,
+                    remember,
+                    id: loginData.id,
+                    token: loginData.token,
+                    tokenExpiry: new Date(loginData.identityCookie.expire * 1000).toISOString(),
+                    identityCookie: loginData.identityCookie,
+                    attendances: 0,
+                    entryId: dbEntry.id
+                };
+
+                users.push(user);
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+                
+                document.getElementById('new-name').value = '';
+                document.getElementById('new-email').value = '';
+                document.getElementById('new-password').value = '';
+                
+                renderUsers();
+                addLog('success', `✅ User added: ${name}`, `Email: ${email}`);
+                showToast(`✅ ${name} added successfully!`, 'success');
+                tg.HapticFeedback.notificationOccurred('success');
+                
+                document.querySelector('[data-tab="users"]').click();
+            } catch (error) {
+                addLog('error', `❌ Failed to add: ${name}`, error.message);
+                showToast('❌ Failed: ' + error.message, 'error');
+                tg.HapticFeedback.notificationOccurred('error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg><span>Add User</span>';
+            }
+        }
+
+        window.removeUser = async function(index) {
+            if (!confirm('Remove this user?')) return;
+
+            const user = users[index];
+            const ownerId = localStorage.getItem(STORAGE_KEYS.OWNER_ID);
+
+            try {
+                if (ownerId && (user?.entryId || user?.email)) {
+                    await deleteUserEntry({
+                        entryId: user.entryId,
+                        ownerId,
+                        email: user.email
+                    });
+                }
+            } catch (error) {
+                addLog('error', `❌ Failed to delete from DB: ${user.name || user.email}`, error.message);
+            }
+
+            users.splice(index, 1);
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            renderUsers();
+            showToast('🗑️ User removed', 'success');
+        };
+
+        // API calls
+        async function ownerLogin(login, password) {
+            const tgId = getTelegramUserId();
+
+            const response = await fetch(API_ENDPOINTS.OWNER_LOGIN, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    login,
+                    password,
+                    tgId
+                })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text().catch(() => 'Unknown error');
+                throw new Error(`Owner login failed (${response.status}): ${errorText}`);
+            }
+
+            return response.json();
+        }
+
+        async function saveUserEntry({ ownerId, name, email, password }) {
+            const response = await fetch(API_ENDPOINTS.USER_ENTRY_ADD, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    ownerId,
+                    name,
+                    email,
+                    password
+                })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text().catch(() => 'Unknown error');
+                throw new Error(`Save user failed (${response.status}): ${errorText}`);
+            }
+
+            return response.json();
+        }
+
+        async function deleteUserEntry({ entryId, ownerId, email }) {
+            const response = await fetch(API_ENDPOINTS.USER_ENTRY_DELETE, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    entryId,
+                    ownerId,
+                    email
+                })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text().catch(() => 'Unknown error');
+                throw new Error(`Delete user failed (${response.status}): ${errorText}`);
+            }
+
+            return response.json();
+        }
+
+        async function loginUser(email, password, remember = true) {
+            try {
+                const response = await fetch(API_ENDPOINTS.LOGIN, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        clientToken: '',
+                        email,
+                        pass: password,
+                        remember
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text().catch(() => 'Unknown error');
+                    throw new Error(`Login failed (${response.status}): ${errorText}`);
+                }
+
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                if (error.message.includes('CORS') || error.name === 'TypeError') {
+                    throw new Error('CORS Error: API blocked. Please enable proxy.');
+                }
+                throw error;
+            }
+        }
+
+        window.renewUserToken = async function(index) {
+            const user = users[index];
+            const userItem = document.querySelectorAll('.user-item')[index];
+            const renewBtn = userItem.querySelector('.btn-primary');
+            
+            renewBtn.disabled = true;
+            renewBtn.innerHTML = '<span class="loading"></span><span>Renewing...</span>';
+
+            addLog('info', `Renewing: ${user.name}`, user.email);
+
+            try {
+                const loginData = await loginUser(user.email, user.password, user.remember);
+                
+                users[index] = {
+                    ...user,
+                    id: loginData.id,
+                    token: loginData.token,
+                    tokenExpiry: new Date(loginData.identityCookie.expire * 1000).toISOString(),
+                    identityCookie: loginData.identityCookie
+                };
+
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+                renderUsers();
+                addLog('success', `✅ Renewed: ${user.name}`);
+                showToast(`✅ Token renewed for ${user.name}!`, 'success');
+                tg.HapticFeedback.notificationOccurred('success');
+            } catch (error) {
+                addLog('error', `❌ Renew failed: ${user.name}`, error.message);
+                showToast(`❌ Failed for ${user.name}`, 'error');
+                tg.HapticFeedback.notificationOccurred('error');
+                renewBtn.disabled = false;
+                renewBtn.innerHTML = '<svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg><span>Renew</span>';
+            }
+        };
+
+        async function renewAllTokens() {
+            if (users.length === 0) {
+                showToast('⚠️ No users to renew', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('renew-all-tokens');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span><span>Renewing All...</span>';
+
+            addLog('info', `Bulk renewal for ${users.length} users`);
+
+            let successCount = 0;
+            let failCount = 0;
+
+            for (let i = 0; i < users.length; i++) {
+                try {
+                    const user = users[i];
+                    addLog('info', `Renewing: ${user.name}...`);
+                    
+                    const loginData = await loginUser(user.email, user.password, user.remember);
+                    
+                    users[i] = {
+                        ...user,
+                        id: loginData.id,
+                        token: loginData.token,
+                        tokenExpiry: new Date(loginData.identityCookie.expire * 1000).toISOString(),
+                        identityCookie: loginData.identityCookie
+                    };
+                    
+                    addLog('success', `✅ Renewed: ${user.name}`);
+                    successCount++;
+                } catch (error) {
+                    addLog('error', `❌ Failed: ${users[i].name}`, error.message);
+                    failCount++;
+                }
+            }
+
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            renderUsers();
+            
+            const msg = `✅ ${successCount} renewed, ❌ ${failCount} failed`;
+            addLog(successCount > 0 ? 'success' : 'error', msg);
+            showToast(msg, successCount > 0 ? 'success' : 'error');
+            tg.HapticFeedback.notificationOccurred(successCount > 0 ? 'success' : 'error');
+
+            btn.disabled = false;
+            btn.innerHTML = '<svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg><span>Renew All Tokens</span>';
+        }
+
+        async function activateScannedQR() {
+            if (!scannedUrl) {
+                showToast('⚠️ Scan QR code first', 'error');
+                return;
+            }
+
+            if (users.length === 0) {
+                showToast('⚠️ Add users first', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('activate-qr');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span><span>Activating...</span>';
+
+            addLog('info', `Activating for ${users.length} users`, scannedUrl);
+
+            const activationPromises = users.map(async (user) => {
+                try {
+                    addLog('info', `Sending: ${user.name}...`);
+                    
+                    let response;
+                    
+                    if (USE_PROXY) {
+                        const proxyUrl = `${API_ENDPOINTS.QR_ACTIVATE}?url=${encodeURIComponent(scannedUrl)}&token=${encodeURIComponent(user.token)}`;
+                        response = await fetch(proxyUrl, {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                    } else {
+                        response = await fetch(scannedUrl, {
+                            method: 'GET',
+                            headers: {
+                                'Authorization': `Bearer ${user.token}`,
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                    }
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        user.attendances = (user.attendances || 0) + 1;
+                        addLog('success', `✅ ${user.name} attended`, `Total: ${user.attendances}`);
+                        return { success: true, user };
+                    } else {
+                        const errorText = await response.text();
+                        addLog('error', `❌ Failed: ${user.name}`, errorText);
+                        return { success: false, user };
+                    }
+                } catch (error) {
+                    addLog('error', `❌ Error: ${user.name}`, error.message);
+                    return { success: false, user };
+                }
+            });
+
+            const results = await Promise.all(activationPromises);
+            
+            const successCount = results.filter(r => r.success).length;
+            const failCount = results.filter(r => !r.success).length;
+
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            renderUsers();
+
+            const msg = `✅ ${successCount} attended, ❌ ${failCount} failed`;
+            addLog(successCount > 0 ? 'success' : 'error', msg);
+            showToast(msg, successCount > 0 ? 'success' : 'error');
+            tg.HapticFeedback.notificationOccurred(successCount > 0 ? 'success' : 'error');
+
+            btn.disabled = false;
+            btn.innerHTML = '<svg class="icon-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Activate Scanned QR</span>';
+        }
+
+        // Toast notifications
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
